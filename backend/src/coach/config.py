@@ -1,0 +1,26 @@
+"""Application settings, read from COACH_* environment variables or backend/.env."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+REPO_DIR = BACKEND_DIR.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="COACH_", env_file=BACKEND_DIR / ".env", extra="ignore"
+    )
+
+    # The API has no login, so it listens on this machine only.
+    host: str = "127.0.0.1"
+    port: int = 8000
+    data_dir: Path = REPO_DIR / "data"
+    content_dir: Path = REPO_DIR / "content"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
