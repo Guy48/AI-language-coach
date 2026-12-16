@@ -8,4 +8,6 @@ Use the normal tenses when it is a habit or already happened: "Cuando llego a ca
 
 Antes de que always takes the subjunctive: "Antes de que salgas, cierra la ventana".
 
+More examples: "Te llamaré cuando salga" is "I'll call you when I leave". "Espera hasta que vuelva" is "Wait until I come back".
+
 Common mistake: using the future after cuando, as in "cuando llegarás". The right form is "cuando llegues".

@@ -6,9 +6,18 @@ from datetime import datetime
 from typing import Any
 
 from fsrs import Rating
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from coach.db.models import Attempt, Exercise, GrammarPoint, LearnerGrammar, Mistake, utcnow
+from coach.db.models import (
+    AgentStep,
+    Attempt,
+    Exercise,
+    GrammarPoint,
+    LearnerGrammar,
+    Mistake,
+    utcnow,
+)
 from coach.services import vocabulary
 from coach.services.errors import NotFoundError
 
@@ -42,6 +51,20 @@ def get_exercise(session: Session, learner_id: int, exercise_id: int) -> Exercis
     if exercise is None or exercise.learner_id != learner_id:
         raise NotFoundError(f"There is no exercise with ID {exercise_id}")
     return exercise
+
+
+def is_answered(session: Session, exercise_id: int) -> bool:
+    answered = select(Attempt.id).where(Attempt.exercise_id == exercise_id).limit(1)
+    return session.scalar(answered) is not None
+
+
+def list_steps(session: Session, exercise_id: int) -> list[AgentStep]:
+    """How an exercise was made and graded, in order."""
+    return list(
+        session.scalars(
+            select(AgentStep).where(AgentStep.exercise_id == exercise_id).order_by(AgentStep.id)
+        )
+    )
 
 
 def record_attempt(

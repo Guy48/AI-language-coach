@@ -6,6 +6,11 @@ import type { components } from './schema'
 export type Language = components['schemas']['LanguageOut']
 export type Learner = components['schemas']['LearnerOut']
 export type Passage = components['schemas']['PassageOut']
+export type ExerciseType = components['schemas']['ExerciseTypeOut']
+export type Exercise = components['schemas']['ExerciseOut']
+export type Run = components['schemas']['RunOut']
+export type Step = components['schemas']['StepOut']
+export type Verdict = components['schemas']['Verdict']
 
 /** Unwraps a reply, turning the server's explanation into the error message. */
 async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
@@ -80,5 +85,56 @@ export function useSearch(question: string, languages: string[]) {
       ),
     enabled: question !== '',
     staleTime: Infinity,
+  })
+}
+
+export function useExerciseTypes() {
+  return useQuery({
+    queryKey: ['exercise-types'],
+    queryFn: () => unwrap(api.GET('/api/exercise-types')),
+    staleTime: Infinity,
+  })
+}
+
+export function useStartRun(learnerId: number) {
+  return useMutation({
+    mutationFn: (body: { language: string; type: string }) =>
+      unwrap(
+        api.POST('/api/learners/{learner_id}/exercises', {
+          params: { path: { learner_id: learnerId } },
+          body,
+        }),
+      ),
+  })
+}
+
+/** Follows an exercise while the agents make it. */
+export function useRun(learnerId: number, runId: string | undefined) {
+  return useQuery({
+    queryKey: ['run', runId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/learners/{learner_id}/runs/{run_id}', {
+          params: { path: { learner_id: learnerId, run_id: runId ?? '' } },
+        }),
+      ),
+    enabled: runId !== undefined,
+    staleTime: Infinity,
+    refetchInterval: (query) => {
+      const state = query.state.data?.state
+      return query.state.error || (state && state !== 'running') ? false : 700
+    },
+  })
+}
+
+export function useAnswer(learnerId: number, exerciseId: number) {
+  return useMutation({
+    mutationFn: (answers: string[]) =>
+      unwrap(
+        api.POST('/api/learners/{learner_id}/exercises/{exercise_id}/answers', {
+          params: { path: { learner_id: learnerId, exercise_id: exerciseId } },
+          body: { answers },
+        }),
+      ),
   })
 }

@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import Callable
 from typing import Literal
 
 import pytest
@@ -11,13 +11,10 @@ from coach.db.session import SessionFactory
 from coach.llm.base import (
     AssistantMessage,
     Capabilities,
-    Completion,
     ErrorKind,
     LLMError,
     LLMProvider,
-    LLMRequest,
     StopReason,
-    StreamEvent,
     TextDelta,
     ToolCall,
     Usage,
@@ -28,6 +25,7 @@ from coach.llm.pricing import estimate_cost
 from coach.llm.registry import ProviderRegistry
 from coach.llm.secrets import MemorySecrets
 from coach.services.model_settings import AgentRole, ModelChoice, set_choice, set_local_only
+from tests.scripted_provider import ScriptedProvider, reply_with
 
 pytestmark = pytest.mark.anyio
 
@@ -43,54 +41,6 @@ class Card(BaseModel):
 
 GOOD = '{"word": "casa", "gender": "f"}'
 BAD = '{"word": "casa", "gender": "feminine"}'
-
-
-class ScriptedProvider:
-    def __init__(
-        self,
-        replies: Sequence[str | Completion | LLMError],
-        *,
-        capabilities: Capabilities | None = None,
-        local: bool = False,
-    ):
-        self.id = "scripted"
-        self.replies = list(replies)
-        self.requests: list[LLMRequest] = []
-        self._capabilities = capabilities or Capabilities()
-        self._local = local
-
-    async def capabilities(self, model: str) -> Capabilities:
-        return self._capabilities
-
-    async def runs_locally(self, model: str) -> bool:
-        return self._local
-
-    async def complete(self, request: LLMRequest) -> Completion:
-        self.requests.append(request)
-        reply = self.replies.pop(0)
-        if isinstance(reply, LLMError):
-            raise reply
-        if isinstance(reply, str):
-            return reply_with(reply, model=request.model)
-        return reply
-
-    async def stream(self, request: LLMRequest) -> AsyncIterator[StreamEvent]:
-        completion = await self.complete(request)
-        for word in completion.message.text.split():
-            yield TextDelta(word)
-        yield completion
-
-    async def list_models(self) -> list[str]:
-        return []
-
-    async def close(self) -> None:
-        pass
-
-
-def reply_with(
-    text: str, stop: StopReason = StopReason.DONE, model: str = "claude-opus-5-5", calls=()
-) -> Completion:
-    return Completion(AssistantMessage(text, calls), stop, model, Usage(1000, 100))
 
 
 type Connect = Callable[[LLMProvider], LLMGateway]

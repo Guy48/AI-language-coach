@@ -55,6 +55,10 @@ class LLMGateway:
         self._registry = registry
         self._sessions = sessions
 
+    async def supports_tools(self, agent: AgentRole) -> bool:
+        target = await self._resolve(agent, None)
+        return (await target.provider.capabilities(target.choice.model)).tools
+
     async def complete(
         self,
         agent: AgentRole | str,

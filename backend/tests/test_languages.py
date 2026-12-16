@@ -10,9 +10,15 @@ from sqlalchemy.orm import Session
 from coach.config import Settings, get_settings
 from coach.db.models import InstalledLanguage, Lexeme, Source, WordForm
 from coach.db.session import SessionFactory
+from coach.exercises.build import lesson_from_note
 from coach.languages.download import DownloadError, fetch_abstract
 from coach.languages.importers import build_vocabulary
-from coach.languages.install import InstallContext, install, needed_downloads
+from coach.languages.install import (
+    InstallContext,
+    install,
+    needed_downloads,
+    refresh_grammar,
+)
 from coach.languages.pack import LanguagePack, load_packs
 from coach.rag.index import Collection
 from coach.rag.search import search
@@ -50,6 +56,8 @@ def test_language_folder_is_complete(pack: LanguagePack):
         assert download.url.scheme == "https"
     assert pack.grammar, "write at least one grammar note"
     assert len({note.title for note in pack.grammar}) == len(pack.grammar)
+    for note in pack.grammar:
+        assert len(lesson_from_note(note.text)[1]) >= 3, f"{note.key} needs more examples"
 
 
 # --- Installing -----------------------------------------------------------------------
@@ -154,6 +162,22 @@ def test_installing_again_keeps_progress(context: InstallContext, pack: Language
         assert session.scalar(select(func.count()).select_from(Lexeme)) == 4
         forms = session.scalars(select(WordForm.form).where(WordForm.lexeme_id == lexeme_id))
         assert set(forms) == {"kato", "katoj"}
+
+
+def test_changed_notes_are_reindexed_without_downloading(
+    context: InstallContext, pack: LanguagePack, tmp_path: Path, server: FakeServer
+):
+    install(context, pack, ignore)
+    requests = len(server.requests)
+    note = tmp_path / "languages" / "eo" / "grammar" / "plural.md"
+    note.write_text("---\ntitle: Plurals\nlevel: A2\n---\nNouns take -j.\n", encoding="utf-8")
+
+    refresh_grammar(context, load_packs(tmp_path / "languages").values())
+    with context.sessions() as session:
+        assert knowledge.get_grammar_note(session, "eo", "plural").text == "Nouns take -j."
+        [point] = knowledge.list_grammar(session, "eo")
+        assert (point.title, point.cefr_level) == ("Plurals", "A2")
+    assert len(server.requests) == requests
 
 
 def test_two_languages_live_side_by_side(

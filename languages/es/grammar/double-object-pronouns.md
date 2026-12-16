@@ -8,4 +8,6 @@ Le and les change to se before lo, la, los or las: "Se lo doy" is "I give it to 
 
 Both are attached to infinitives, gerunds and positive commands, often with a written accent: "Quiero dártelo", "Dámelo".
 
+More examples: "Te lo explico" is "I'll explain it to you". "¿Me la das?" is "Will you give it to me?"
+
 Common mistake: keeping le, as in "le lo doy". The right form is "se lo doy".

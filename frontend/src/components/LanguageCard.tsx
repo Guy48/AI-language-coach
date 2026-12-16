@@ -5,7 +5,7 @@ function formatSize(megabytes: number) {
   return megabytes < 1 ? 'under 1 MB' : `${Math.round(megabytes)} MB`
 }
 
-/** One language: asks permission to download it, shows the progress, then says it's ready. */
+/** One language: asks permission to download it, then shows the progress. */
 export function LanguageCard({ language, busy }: { language: Language; busy: boolean }) {
   const install = useInstallLanguage()
   const { installation } = language
@@ -29,8 +29,6 @@ export function LanguageCard({ language, busy }: { language: Language; busy: boo
             This takes a few minutes. Keep the app running until it’s done.
           </p>
         </div>
-      ) : language.installed ? (
-        <p>Ready to use.</p>
       ) : (
         <>
           <p>

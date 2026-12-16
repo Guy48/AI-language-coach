@@ -14,6 +14,7 @@ from coach.context import AppContext
 from coach.db.session import open_database
 from coach.mcp_server.server import AGENT_TOOLS, READ_TOOLS, WRITE_TOOLS, create_server
 from coach.services import learners, practice
+from tests.fake_language import PLURAL_NOTE
 
 ALL = READ_TOOLS | WRITE_TOOLS
 
@@ -119,7 +120,7 @@ async def test_grammar(ana: Client):
     assert topics == [{"key": "plural", "title": "Plural nouns", "level": "A1"}]
     assert await call(ana, "coach_list_grammar", language="eo", level="B2") == []
     note = await call(ana, "coach_get_grammar_point", language="eo", key="plural")
-    assert note["text"] == "Add -j to make a noun plural."
+    assert note["text"] == PLURAL_NOTE
 
 
 @pytest.mark.anyio

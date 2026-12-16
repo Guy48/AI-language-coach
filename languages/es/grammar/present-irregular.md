@@ -10,4 +10,6 @@ Many others are irregular only in the yo form: hago (hacer), pongo (poner), salg
 
 Examples: "Voy al cine" is "I'm going to the cinema". "Hago la cena" is "I'm making dinner".
 
+More examples: "Tengo un hermano" is "I have a brother".
+
 Common mistake: treating them as regular, as in "yo sabo" or "yo teno". The right forms are "yo sé" and "yo tengo".

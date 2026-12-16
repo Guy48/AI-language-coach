@@ -8,4 +8,6 @@ To say "ago", use hace with the preterite: "Llegué hace una hora" is "I arrived
 
 Use desde alone with a starting point: "desde 2015", "desde enero".
 
+More examples: "Trabajo aquí desde hace un año" is "I have worked here for a year". "Comí hace dos horas" is "I ate two hours ago".
+
 Common mistake: using a past tense for something that is still true, as in "he vivido aquí por dos años". The natural form is "vivo aquí desde hace dos años".

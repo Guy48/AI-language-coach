@@ -10,4 +10,6 @@ Leave it out with things and usually after tener: "Veo la casa", "Tengo dos herm
 
 With el, it becomes al: "Busco al profesor" is "I'm looking for the teacher".
 
+More examples: "Llamo a mi madre" is "I'm calling my mother".
+
 Common mistake: leaving it out, as in "veo María". The right form is "veo a María".

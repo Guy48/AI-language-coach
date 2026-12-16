@@ -10,4 +10,6 @@ Nouns of more than one syllable that end in an unstressed vowel plus s don't cha
 
 An accent on the last syllable often disappears in the plural: canción, canciones.
 
+More examples: "Las flores son bonitas" is "The flowers are pretty". "Tengo dos lápices" is "I have two pencils".
+
 Common mistake: forgetting the e after a consonant, as in "los profesors". The right form is "los profesores".

@@ -4,8 +4,9 @@ A local-first language coach that builds exercises from ten evidence-based learn
 It is built on retrieval-augmented generation, a Model Context Protocol server and a LangGraph
 multi-agent workflow, and works with local or cloud models.
 
-**Status:** phase 3 of 6. You can choose a language, download its materials, search the
-knowledge base and connect an outside app over MCP. The agents and exercises come next.
+**Status:** phase 4 of 6. Two exercises work in the browser: Word review, and Grammar practice,
+which is made and graded by four agents. Three more exercises, a starting assessment and a
+progress page come next.
 
 ## Run it
 
@@ -42,13 +43,49 @@ From the command line, `uv run coach language install es` does the same, and ask
 3. **Indexing:** vectors go into `sqlite-vec` and keywords into SQLite FTS5, all in one local file.
 4. **Retrieval:** vector and keyword results are merged by reciprocal rank fusion. The search
    returns whole documents, along with the papers to cite.
-5. **Measurement:** on questions written after the design was fixed, the right document is in the
-   top 5 for 87%. See [evals/README.md](evals/README.md) for what was tried.
+5. **Measurement:** on 30 questions that were never used to tune the search, the right document is
+   in the top 5 for 83%. See [evals/README.md](evals/README.md) for what was tried.
 
 ```powershell
 uv run coach search "why should I test myself"
 uv run coach search "when do I use estar" --language es
 ```
+
+## How the agents work
+
+```mermaid
+flowchart LR
+    start([Start]) --> learning[Learning agent<br/>picks a topic]
+    learning --> retrieval[Retrieval agent<br/>finds the note and research]
+    retrieval --> generation[Generation agent<br/>writes the exercise]
+    generation --> check{Checks<br/>in code}
+    check -- passed --> exercise([Exercise])
+    check -- "rejected, with reasons" --> generation
+    check -- rejected twice --> note[Examples from<br/>the grammar note]
+    note --> exercise
+    exercise --> rules{Graded by rule?}
+    rules -- every answer --> save[(Saved through MCP)]
+    rules -- some unclear --> evaluation[Evaluation agent<br/>judges the rest]
+    evaluation --> save
+    save -. mistakes guide the next topic .-> learning
+```
+
+Two LangGraph graphs do this, in [make.py](backend/src/coach/agents/make.py) and
+[grade.py](backend/src/coach/agents/grade.py).
+
+- **Code decides what it can.** It schedules reviews, checks drafts and grades exact answers.
+  Models do the parts that take language skill. A Grammar practice takes about 4 requests.
+- **Drafts are checked before anyone sees them.** Code rejects an exercise in the wrong language,
+  with an answer given away, or citing a paper that wasn't retrieved. The agent is told why and
+  tries again once.
+- **Every model call has a backup.** With no model, or an overloaded one, the topic is chosen by
+  rule and the exercise comes from the grammar note.
+- **Unsure is an answer.** If an answer can't be judged, the learner is told so. It isn't marked
+  wrong and doesn't affect their progress.
+- **Everything is visible.** "How this was made" under each exercise lists every decision, tool
+  call, model request and check.
+
+Word review needs no model at all.
 
 ## The MCP server
 

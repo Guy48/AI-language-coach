@@ -110,6 +110,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exercise-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exercise Types */
+        get: operations["list_exercise_types_api_exercise_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make
+         * @description Start making an exercise. Ask for the run again to follow the progress.
+         */
+        post: operations["make_api_learners__learner_id__exercises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_learners__learner_id__runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/exercises/{exercise_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer */
+        post: operations["answer_api_learners__learner_id__exercises__exercise_id__answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/providers": {
         parameters: {
             query?: never;
@@ -254,6 +325,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Action
+         * @enum {string}
+         */
+        Action: "model" | "tool" | "decision" | "check" | "backup";
         /** AgentOut */
         AgentOut: {
             /** Provider */
@@ -269,6 +345,11 @@ export interface components {
          * @enum {string}
          */
         AgentRole: "learning" | "retrieval" | "generation" | "evaluation";
+        /** AnswersIn */
+        AnswersIn: {
+            /** Answers */
+            answers: string[];
+        };
         /** CheckOut */
         CheckOut: {
             card: components["schemas"]["WordCard"];
@@ -319,6 +400,38 @@ export interface components {
         };
         /** @enum {string} */
         Effort: "low" | "medium" | "high";
+        /** ExerciseOut */
+        ExerciseOut: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string;
+            /** Language */
+            language: string;
+            /** Intro */
+            intro: string;
+            /** Reason */
+            reason: string;
+            /** Tasks */
+            tasks: components["schemas"]["TaskOut"][];
+            /** Tip */
+            tip: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
+        /** ExerciseTypeOut */
+        ExerciseTypeOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Uses Agents */
+            uses_agents: boolean;
+            /** Techniques */
+            techniques: components["schemas"]["TechniqueOut"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -407,6 +520,13 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** MakeIn */
+        MakeIn: {
+            /** Language */
+            language: string;
+            /** Type */
+            type: string;
+        };
         /** ModelOut */
         ModelOut: {
             /** Name */
@@ -453,6 +573,31 @@ export interface components {
             /** Default Model */
             default_model: string | null;
         };
+        /** @enum {string} */
+        Recall: "again" | "hard" | "good" | "easy";
+        /** ResultOut */
+        ResultOut: {
+            /** Verdicts */
+            verdicts: components["schemas"]["Verdict"][];
+            /** Steps */
+            steps: components["schemas"]["StepOut"][];
+        };
+        /** RunOut */
+        RunOut: {
+            /** Id */
+            id: string;
+            state: components["schemas"]["RunState"];
+            /** Steps */
+            steps: components["schemas"]["StepOut"][];
+            exercise: components["schemas"]["ExerciseOut"] | null;
+            /** Error */
+            error: string | null;
+        };
+        /**
+         * RunState
+         * @enum {string}
+         */
+        RunState: "running" | "done" | "failed";
         /**
          * SearchMode
          * @enum {string}
@@ -474,6 +619,30 @@ export interface components {
             url: string;
             /** Note */
             note: string;
+        };
+        /** StepOut */
+        StepOut: {
+            /** Agent */
+            agent: string;
+            action: components["schemas"]["Action"];
+            /** Summary */
+            summary: string;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Duration Ms */
+            duration_ms: number;
+        };
+        /**
+         * TaskOut
+         * @description Leaves out the answers, which stay on the server until the learner has tried.
+         */
+        TaskOut: {
+            /** Prompt */
+            prompt: string;
+            /** Hint */
+            hint: string;
         };
         /** TechniqueOut */
         TechniqueOut: {
@@ -502,6 +671,27 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Verdict
+         * @description The result of one task.
+         */
+        Verdict: {
+            /** Correct */
+            correct: boolean | null;
+            /** Expected */
+            expected: string;
+            /**
+             * Explanation
+             * @default
+             */
+            explanation: string;
+            /**
+             * Category
+             * @default grammar
+             */
+            category: string;
+            recall?: components["schemas"]["Recall"] | null;
         };
         /** WordCard */
         WordCard: {
@@ -715,6 +905,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PassageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exercise_types_api_exercise_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseTypeOut"][];
+                };
+            };
+        };
+    };
+    make_api_learners__learner_id__exercises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_learners__learner_id__runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_api_learners__learner_id__exercises__exercise_id__answers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+                exercise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultOut"];
                 };
             };
             /** @description Validation Error */

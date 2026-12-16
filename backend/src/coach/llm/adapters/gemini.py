@@ -44,9 +44,15 @@ THINKING_LEVELS = {
 class GeminiProvider:
     id = "gemini"
 
-    def __init__(self, api_key: str, base_url: str | None = None):
+    def __init__(self, api_key: str, base_url: str | None = None, retry_delay: float = 1):
+        # Unlike the other SDKs, this one only retries when told to. Rate limits (429) are left
+        # out, because trying again would use up more of a free quota.
+        retries = types.HttpRetryOptions(
+            attempts=3, initial_delay=retry_delay, http_status_codes=[500, 502, 503, 504]
+        )
         self._client = genai.Client(
-            api_key=api_key, http_options=types.HttpOptions(base_url=base_url)
+            api_key=api_key,
+            http_options=types.HttpOptions(base_url=base_url, retry_options=retries),
         )
 
     async def capabilities(self, model: str) -> Capabilities:
@@ -178,9 +184,9 @@ def _to_completion(model: str, responses: list[types.GenerateContentResponse]) -
         stop = StopReason.REFUSED
     elif finish is types.FinishReason.MAX_TOKENS:
         stop = StopReason.MAX_TOKENS
-    elif not parts:
+    elif not last.candidates:
         raise LLMError(ErrorKind.PROVIDER_ERROR, "Gemini sent an empty reply.")
-    else:
+    else:  # a reply can be empty, such as when a model has nothing to add after using tools
         stop = StopReason.TOOL_CALLS if calls else StopReason.DONE
 
     usage = last.usage_metadata or types.GenerateContentResponseUsageMetadata()

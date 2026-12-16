@@ -1,7 +1,7 @@
 """Downloading a language the user agreed to, and adding it to the database."""
 
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from coach.config import Settings
 from coach.db.models import (
+    Document,
     GrammarPoint,
     InstalledLanguage,
     Lexeme,
@@ -147,6 +148,28 @@ def install(context: InstallContext, pack: LanguagePack, report: Report) -> None
         for file in files.values():
             file.unlink(missing_ok=True)
         folder.rmdir()
+
+
+def refresh_grammar(context: InstallContext, packs: Iterable[LanguagePack]) -> None:
+    """Re-index the notes of installed languages that changed with an app update."""
+    for pack in packs:
+        with context.sessions() as session:
+            if session.get(InstalledLanguage, pack.code) is None:
+                continue
+            stored = {
+                (row.key, row.title, row.text, row.cefr_level)
+                for row in session.scalars(
+                    select(Document).where(
+                        Document.collection == Collection.GRAMMAR, Document.language == pack.code
+                    )
+                )
+            }
+        if stored == {(note.key, note.title, note.text, note.level) for note in pack.grammar}:
+            continue
+        prepared = prepare(context.embedder, [_grammar_document(note) for note in pack.grammar])
+        with context.sessions.begin() as session:
+            _save_grammar(session, pack.code, pack.grammar)
+            replace_documents(session, context.embedder, Collection.GRAMMAR, pack.code, prepared)
 
 
 # --- Knowledge shared by every language --------------------------------------------------

@@ -10,7 +10,11 @@ that has a `language.yaml`. Nothing is downloaded until a learner picks the lang
    - **Dictionary:** [Kaikki](https://kaikki.org/dictionary/), under the language's English name
    - **Sentences and links:** [Tatoeba](https://tatoeba.org/en/downloads), three-letter codes
 2. Write grammar notes in `<code>/grammar/`, one Markdown file per topic. Start each with its
-   title and CEFR level, as the Spanish ones do. The file name becomes the topic's key.
+   title and CEFR level, as the Spanish ones do. The file name becomes the topic's key. The app
+   turns examples into exercises when no language model is available, so write at least three
+   in these styles:
+   - `"Tengo hambre" is "I'm hungry"` or `"Tengo hambre" (I'm hungry)`
+   - `Common mistake: ... "soy en Madrid". The right form is "estoy en Madrid".`
 3. Optionally, add test questions in `<code>/retrieval_cases.yaml` to measure search quality.
 4. Run `uv run pytest` in `backend`, which checks every language folder.
 

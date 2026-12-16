@@ -8,4 +8,6 @@ Add y for minutes past and menos for minutes to the hour: "Son las dos y diez" i
 
 To say when something happens, use a: "La clase empieza a las nueve" is "The class starts at nine".
 
+More examples: "Son las dos y diez" is "It's ten past two". "Es la una" is "It's one o'clock". "Son las cuatro y media" is "It's half past four".
+
 Common mistake: using son with one o'clock, as in "son la una". The right form is "es la una".

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from coach.config import Settings
 from coach.db.session import SessionFactory, open_database
-from coach.languages.install import InstallContext, Installer
+from coach.languages.install import InstallContext, Installer, refresh_grammar
 from coach.languages.pack import LanguagePack, load_packs
 from coach.llm.gateway import LLMGateway
 from coach.llm.registry import ProviderRegistry
@@ -35,13 +35,15 @@ async def open_context(
     embedder = embedder or LocalEmbedder(settings.data_dir / "models")
     installation = InstallContext(settings, sessions, embedder)
     installer = Installer(installation)
+    packs = load_packs(settings.languages_dir)
+    refresh_grammar(installation, packs.values())
     try:
         yield AppContext(
             sessions,
             registry,
             LLMGateway(registry, sessions),
             embedder,
-            load_packs(settings.languages_dir),
+            packs,
             installation,
             installer,
         )

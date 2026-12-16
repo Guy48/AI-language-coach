@@ -8,4 +8,6 @@ It is used for predictions and promises: "Te llamaré mañana" is "I'll call you
 
 It also expresses a guess about the present: "¿Dónde estará Juan?" is "I wonder where Juan is".
 
+More examples: "Viviremos en Lima" is "We will live in Lima".
+
 Common mistake: removing the infinitive ending, as in "hablé" for "I will speak". The right form is "hablaré".

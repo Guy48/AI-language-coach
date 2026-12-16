@@ -53,6 +53,7 @@ beforeEach(() => {
         return Response.json(languages[0], { status: 202 })
       }
     }
+    if (path === '/api/exercise-types') return Response.json([])
     if (path === '/api/learners') return Response.json(learners)
     if (path === '/api/languages') return Response.json(languages)
     if (path === '/api/knowledge/search') return Response.json(passages)

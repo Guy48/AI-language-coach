@@ -193,6 +193,20 @@ class Attempt(Base):
     mistakes: Mapped[list["Mistake"]] = relationship(cascade="all, delete-orphan")
 
 
+class AgentStep(Base):
+    """One thing an agent or the app did for an exercise, for the "How this was made" panel."""
+
+    __tablename__ = "agent_steps"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exercise_id: Mapped[int] = mapped_column(ForeignKey("exercises.id"), index=True)
+    agent: Mapped[str] = mapped_column(String(20))
+    action: Mapped[str] = mapped_column(String(20))
+    summary: Mapped[str]
+    detail: Mapped[dict[str, Any]]
+    duration_ms: Mapped[int]
+
+
 class Mistake(Base):
     __tablename__ = "mistakes"
 

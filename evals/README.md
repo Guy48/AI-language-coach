@@ -11,13 +11,15 @@ uv run coach eval local-models qwen3.5:2b      # needs Ollama, slow without a GP
 ## What the retrieval tests changed
 
 Questions are written the way a learner would ask them. The development questions guided the
-design. The held-out questions were written afterwards and measured once.
+design. The held-out questions were written afterwards and never used to tune the search. When
+first measured, hybrid search scored 87% on them. The numbers below are from after examples were
+added to the grammar notes.
 
 | Search | Held-out, in the top 5 | Development, in the top 5 |
 |---|---|---|
 | Vector only | 73% | 85% |
-| Keyword only | 70% | 78% |
-| **Hybrid** | **87%** | **85%** |
+| Keyword only | 73% | 80% |
+| **Hybrid** | **83%** | **87%** |
 
 - **Words are searched separately from knowledge.** With both together, hybrid search found the
   right document in the top 5 for only 48% of the development questions. Three thousand

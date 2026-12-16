@@ -49,6 +49,14 @@ SENTENCES = [(1, "La kato estas granda."), (2, "Kato estas granda."), (3, "Domo 
 FREQUENCIES |= {"esti": 700}
 
 
+PLURAL_NOTE = """\
+Add -j to make a noun plural.
+
+"Kato estas granda" is "A cat is big". "Katoj" is "Cats".
+
+Common mistake: forgetting it, as in "du kato". The right form is "du katoj"."""
+
+
 class FakeEmbedder:
     """Puts texts that share words close together. Counts one token for each word."""
 
@@ -101,6 +109,5 @@ def write_pack(folder: Path, server: FakeServer, code: str = "eo") -> None:
     (folder / code / "grammar").mkdir(parents=True)
     (folder / code / "language.yaml").write_text(yaml.safe_dump(manifest), encoding="utf-8")
     (folder / code / "grammar" / "plural.md").write_text(
-        "---\ntitle: Plural nouns\nlevel: A1\n---\nAdd -j to make a noun plural.\n",
-        encoding="utf-8",
+        f"---\ntitle: Plural nouns\nlevel: A1\n---\n{PLURAL_NOTE}\n", encoding="utf-8"
     )

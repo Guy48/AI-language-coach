@@ -11,14 +11,20 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from coach import __version__
-from coach.api import knowledge, languages, learners, models
+from coach.agents.runs import Runs
+from coach.api import exercises, knowledge, languages, learners, models
 from coach.config import Settings, get_settings
 from coach.context import open_context
 from coach.languages.install import AlreadyInstallingError
 from coach.llm.base import ErrorKind, LLMError
 from coach.llm.secrets import KeyringSecrets, SecretStore
 from coach.rag.embed import Embedder
-from coach.services.errors import NotFoundError, NotReadyError
+from coach.services.errors import (
+    AlreadyAnsweredError,
+    NotFoundError,
+    NotReadyError,
+    WrongAnswerCountError,
+)
 
 # Rejecting other Host headers stops a web page from reaching this unauthenticated
 # local API through DNS rebinding.
@@ -49,11 +55,13 @@ def create_app(
             settings or get_settings(), secrets or KeyringSecrets(), embedder
         ) as context:
             app.state.context = context
+            app.state.runs = Runs(context)
             yield
+            await app.state.runs.close()
 
     app = FastAPI(title="Language Coach", version=__version__, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
-    for part in (learners, languages, knowledge, models):
+    for part in (learners, languages, knowledge, exercises, models):
         app.include_router(part.router, prefix="/api")
 
     @app.exception_handler(LLMError)
@@ -67,12 +75,17 @@ def create_app(
         detail = [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]
         return JSONResponse({"detail": detail}, 422)
 
+    @app.exception_handler(WrongAnswerCountError)
+    async def wrong_count(_request: Request, error: WrongAnswerCountError) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, 422)
+
     @app.exception_handler(NotFoundError)
     async def not_found(_request: Request, error: NotFoundError) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, 404)
 
     @app.exception_handler(NotReadyError)
     @app.exception_handler(AlreadyInstallingError)
+    @app.exception_handler(AlreadyAnsweredError)
     async def not_now(_request: Request, error: Exception) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, 409)
 

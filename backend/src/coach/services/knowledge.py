@@ -14,6 +14,7 @@ from coach.db.models import (
     Technique,
     WordForm,
 )
+from coach.languages.importers import tokenize
 from coach.rag.index import Collection
 from coach.rag.search import Passage
 from coach.services.errors import NotFoundError
@@ -41,6 +42,10 @@ def sources_for(session: Session, passages: list[Passage]) -> dict[int, list[Sou
         elif document.collection == Collection.RESEARCH:
             cited[document.id] = [session.get_one(Source, document.key)]
     return cited
+
+
+def get_sources(session: Session, ids: list[str]) -> list[Source]:
+    return list(session.scalars(select(Source).where(Source.id.in_(ids)).order_by(Source.year)))
 
 
 def get_grammar_note(session: Session, language: str, key: str) -> Document:
@@ -117,3 +122,18 @@ def find_sentences(session: Session, lexeme_id: int, limit: int = 5) -> list[Sen
             .limit(limit)
         )
     )
+
+
+def known_share(session: Session, language: str, text: str) -> float:
+    """How much of a text is made of this language's common words, from 0 to 1."""
+    tokens = tokenize(text)
+    if not tokens:
+        return 0
+    known = set(
+        session.scalars(
+            select(WordForm.form)
+            .join(Lexeme, Lexeme.id == WordForm.lexeme_id)
+            .where(Lexeme.language == language, WordForm.form.in_(set(tokens)))
+        )
+    )
+    return sum(token in known for token in tokens) / len(tokens)

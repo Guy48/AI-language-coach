@@ -10,4 +10,6 @@ It describes past actions that matter now, often with ya, todavía no and alguna
 
 Nothing goes between haber and the participle, and the participle doesn't change: "Las he visto" is "I have seen them".
 
+More examples: "Hemos visto la película" is "We have seen the film". "¿Has estado en Perú?" is "Have you been to Peru?"
+
 Common mistake: using tener, as in "tengo comido". The right form is "he comido".

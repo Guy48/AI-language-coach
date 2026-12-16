@@ -10,4 +10,6 @@ The pronouns are me, te, le, nos, os, les. Add a phrase with a for emphasis or c
 
 Encantar, interesar, doler and faltar work the same way: "Me duele la cabeza" is "My head hurts".
 
+More examples: "Me gustan los libros" is "I like books". "Nos gusta bailar" is "We like dancing".
+
 Common mistake: not matching the thing liked, as in "me gusta los perros". The right form is "me gustan los perros".

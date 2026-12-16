@@ -6,6 +6,7 @@ recorded, so they prove our translation but not that a live service agrees.
 
 import json
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -203,7 +204,7 @@ class Case:
 
 
 def gemini_connect(url: str) -> LLMProvider:
-    return GeminiProvider("test-key", url)
+    return GeminiProvider("test-key", url, retry_delay=0)
 
 
 ARGS = {"limit": 5}
@@ -561,3 +562,27 @@ async def test_gemini_reports_a_wrong_key_as_a_sign_in_problem(server: FakeServe
     with pytest.raises(LLMError) as caught:
         await GeminiProvider("bad", server.url).complete(ask())
     assert caught.value.kind is ErrorKind.AUTHENTICATION
+
+
+@pytest.mark.parametrize(("status", "tries"), [(503, 2), (429, 1)])
+async def test_gemini_retries_when_busy_but_not_when_over_quota(
+    server: FakeServer, status: int, tries: int
+):
+    path = f"{GEMINI_PATH}:generateContent"
+    server.on(
+        path, Reply({"error": {"message": "wait"}}, status), Reply(gemini_body([{"text": "ok"}]))
+    )
+    with suppress(LLMError):
+        await gemini_connect(server.url).complete(ask())
+    assert len(server.bodies(path)) == tries
+
+
+async def test_gemini_may_have_nothing_to_add(server: FakeServer):
+    provider = GeminiProvider("key", server.url)
+    path = f"{GEMINI_PATH}:generateContent"
+    server.on(path, Reply({"candidates": [{"finishReason": "STOP"}], "modelVersion": "m"}))
+    completion = await provider.complete(ask())
+    assert (completion.message.text, completion.stop_reason) == ("", StopReason.DONE)
+    server.on(path, Reply({"modelVersion": "m"}))
+    with pytest.raises(LLMError, match="empty reply"):
+        await provider.complete(ask())

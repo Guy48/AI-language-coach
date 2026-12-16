@@ -10,4 +10,6 @@ Spanish uses the article when talking about things in general, where English lea
 
 Feminine nouns that start with a stressed a sound take el in the singular, but they stay feminine: el agua fría, las aguas frías.
 
+More examples: "La leche está fría" is "The milk is cold". "Tengo un perro" is "I have a dog".
+
 Common mistake: saying "Yo soy un profesor". With jobs, Spanish leaves the article out: "Soy profesor".
