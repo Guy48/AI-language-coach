@@ -2,7 +2,7 @@
 title: "Comparatives and superlatives"
 level: A2
 ---
-Use más que for "more than", menos que for "less than", and tan como for "as as": "Ana es más alta que Luis", "Este libro es tan bueno como el otro".
+Put the adjective in the middle: más alta que (taller than), menos alta que (less tall than), tan alta como (as tall as). "Ana es más alta que Luis", "Este libro es tan bueno como el otro".
 
 With nouns, use tanto, which changes to match: "Tengo tantos amigos como tú" is "I have as many friends as you".
 

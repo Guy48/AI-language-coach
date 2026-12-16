@@ -93,14 +93,15 @@ async def learning(state: MakeState, runtime: Runtime[Work]) -> Changes:
         mistakes = [mistake for past in history for mistake in past["mistakes"]]
         if teaches_grammar:
             task = (
-                "Choose the one grammar topic that helps them most now. Fix weak spots first. "
-                "Otherwise move on to the next topic at their level."
+                "Choose the one grammar topic that helps them most now. If they have weak grammar, "
+                "choose from that, even if they just practised it. Otherwise move on to a topic at "
+                "their level that they haven't practised lately."
             )
         else:
             task = (
                 f"Choose an everyday theme for “{work.exercise.name}”: {work.exercise.summary} "
-                "Name it in 2 to 6 English words. It should suit their level and give them a "
-                "reason to use the words they are learning."
+                "Name it in 2 to 6 English words. It should suit their level, give them a reason "
+                "to use the words they are learning, and differ from what they practised lately."
             )
         prompt = (
             f"Learner: {to_json(profile)}\n"
@@ -113,8 +114,8 @@ async def learning(state: MakeState, runtime: Runtime[Work]) -> Changes:
         try:
             plan = await agent.write(
                 Plan,
-                f"You plan lessons for someone learning {work.language_name}. {task} Avoid what "
-                "they just practised. Treat an unknown level as A1.",
+                f"You plan lessons for someone learning {work.language_name}. {task} Treat an "
+                "unknown level as A1.",
                 prompt,
                 doing="Choosing what to practise",
             )

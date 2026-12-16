@@ -24,13 +24,19 @@ questions were checked by calling the tools by hand first.
 |---|---|
 | [Grading](reports/grading-es.md) 24 translations | 24 right |
 | Finding 4 planted mistakes in one text, and none in another | 4 found, none invented |
-| [Answering](reports/tools-es.md) multi-step questions with the MCP tools | 5 of the 5 finished, 3 not run yet |
-| Making exercises | Not run yet |
+| [Answering](reports/tools-es.md) 8 multi-step questions with the MCP tools | 8 right, using all 8 tools |
+| [Making](reports/exercises-es.md) 3 exercises with all the agents | 2 written by the agents, 1 from a backup while Gemini was overloaded |
 
-- **Fewer round trips.** The model was right each time but took 3 to 5 requests per question. It
-  always fetched the profile first, only to learn the language code, and looked up CEFR levels
-  that the results left out. The server's instructions now name the languages, results include the
-  level, and the model is told to look things up together. This hasn't been measured again yet.
+- **Fewer round trips.** In a first run of five questions, the model was always right but took 19
+  requests. It fetched the profile every time, only to learn the language code, and looked up CEFR
+  levels that the results left out. Now the server's instructions name the languages, results
+  include the level, and the model is told to look things up together. The same five questions
+  took 12 requests, with one run of each.
+- **Weak spots come first.** The Learning agent skipped the learner's weakest topic, because its
+  instructions also told it to avoid what was just practised. After that was cleared up, it chose
+  the right one.
+- **The checks and backups do their job.** Code rejected a draft that gave two answers away, and
+  the agent fixed it. When Gemini was overloaded, the learner still got an exercise.
 - **Unused tools were taken away.** Reading the code for this test showed that two agents had
   tools they never used. A test now checks for that. The Generation agent does use
   `coach_find_sentences` now, so it sees real sentences before it writes.
@@ -47,7 +53,7 @@ added to the grammar notes.
 | Search | Held-out, in the top 5 | Development, in the top 5 |
 |---|---|---|
 | Vector only | 73% | 85% |
-| Keyword only | 73% | 80% |
+| Keyword only | 73% | 82% |
 | **Hybrid** | **83%** | **87%** |
 
 - **Words are searched separately from knowledge.** With both together, hybrid search found the

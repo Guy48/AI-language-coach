@@ -38,7 +38,8 @@ Measured in Spanish. The models were the free Gemini 3.5 Flash-Lite and a 2B mod
 | Search: the right document is in the top 5, on 30 questions never used for tuning | 83% hybrid, 73% vector only, 73% keyword only |
 | Evaluation agent: 24 translations labelled right or wrong, one of them a fake instruction | 24 graded correctly |
 | Evaluation agent: a text with 4 planted mistakes, and one with none | All 4 found, nothing else corrected |
-| MCP server: multi-step questions answered using only its tools | 5 of the 5 finished, 3 more not run yet |
+| MCP server: 8 multi-step questions answered using only its tools | 8 answered correctly |
+| All agents together: 3 exercises | 2 written by the agents, 1 from a backup while Gemini was overloaded |
 | A 2B local model grading 24 other translations | 15 graded correctly |
 
 These sets are small and were written along with the app, so read them as checks, not benchmarks.
