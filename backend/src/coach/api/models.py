@@ -1,10 +1,11 @@
 """Choosing models, storing provider keys and testing connections."""
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter
 from pydantic import BaseModel, Field, SecretStr
 
+from coach.api.dependencies import Context
 from coach.context import AppContext
 from coach.llm.base import Effort
 from coach.llm.check import WordCard, check_model
@@ -13,13 +14,6 @@ from coach.services import model_settings
 from coach.services.model_settings import AgentRole, ModelChoice
 
 router = APIRouter(tags=["models"])
-
-
-def get_context(request: Request) -> AppContext:
-    return request.app.state.context
-
-
-Context = Annotated[AppContext, Depends(get_context)]
 
 
 class ProviderOut(BaseModel):

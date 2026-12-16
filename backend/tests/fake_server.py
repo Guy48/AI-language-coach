@@ -16,6 +16,8 @@ class Reply:
     content_type: str = "application/json"
 
     def encode(self) -> bytes:
+        if isinstance(self.body, bytes):
+            return self.body
         return (self.body if isinstance(self.body, str) else json.dumps(self.body)).encode()
 
 

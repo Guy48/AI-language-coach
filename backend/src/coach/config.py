@@ -19,7 +19,13 @@ class Settings(BaseSettings):
     port: int = 8000
     data_dir: Path = REPO_DIR / "data"
     content_dir: Path = REPO_DIR / "content"
+    languages_dir: Path = REPO_DIR / "languages"
+    techniques_file: Path = REPO_DIR / "language-learning-techniques.md"
     evals_dir: Path = REPO_DIR / "evals"
+
+    # Downloaded files are deleted once imported, unless you want to keep them while developing.
+    keep_downloads: bool = False
+    crossref_url: str = "https://api.crossref.org/works/"
 
     ollama_url: str = "http://127.0.0.1:11434"
     # Longer contexts need more memory and make every local reply slower.

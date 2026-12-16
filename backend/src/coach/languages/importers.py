@@ -1,0 +1,226 @@
+"""Turns downloaded files into a vocabulary and example sentences, for any language."""
+
+import bz2
+import gzip
+import json
+import re
+from collections import Counter, defaultdict
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# Kaikki's names for word types, and ours. Names, letters and prefixes aren't vocabulary.
+CONTENT_POS = {"noun": "noun", "verb": "verb", "adj": "adjective"}
+FUNCTION_POS = {
+    "adv": "adverb",
+    "prep": "preposition",
+    "conj": "conjunction",
+    "pron": "pronoun",
+    "det": "determiner",
+    "article": "article",
+    "num": "number",
+    "intj": "interjection",
+    "particle": "particle",
+}
+POS = CONTENT_POS | FUNCTION_POS
+# The small, closed groups of words that hold sentences together.
+GRAMMAR_POS = {"preposition", "conjunction", "pronoun", "determiner", "article"}
+
+# Meanings that don't belong in a beginner's word list.
+SKIPPED_SENSES = {
+    "alt-of", "archaic", "dated", "derogatory", "ethnic", "form-of", "historical", "literary",
+    "obsolete", "offensive", "rare", "slur", "vulgar",
+}  # fmt: skip
+LETTER_NAME = re.compile(r"^(the )?name of the .*letter", re.IGNORECASE)
+# Rows in Kaikki's form lists that describe the table instead of the word.
+NOT_FORMS = {"table-tags", "inflection-template", "class", "romanization"}
+
+GLOSSES_PER_WORD = 3
+SENTENCE_LENGTH = range(3, 13)
+SENTENCES_PER_WORD = 6
+
+# The most common 500 words are roughly A1, and so on. This is an estimate, not an official list.
+LEVELS = ((500, "A1"), (1000, "A2"), (2000, "B1"), (4000, "B2"))
+
+type Check = Callable[[], None]
+
+
+@dataclass
+class Word:
+    lemma: str
+    pos: str
+    glosses: list[str]
+    forms: set[str] = field(default_factory=set)
+    rank: int = 0
+
+    @property
+    def cefr_level(self) -> str:
+        return next((level for limit, level in LEVELS if self.rank <= limit), "C1")
+
+
+@dataclass(frozen=True)
+class ExampleSentence:
+    tatoeba_id: int
+    text: str
+    translation: str
+    # Positions in the vocabulary list.
+    words: frozenset[int]
+
+
+def tokenize(text: str) -> list[str]:
+    return re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)*", text.lower())
+
+
+def read_frequencies(path: Path) -> dict[str, int]:
+    frequencies = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        word, _, count = line.rpartition(" ")
+        if word and count.isdigit():
+            frequencies[word.lower()] = int(count)
+    return frequencies
+
+
+def build_vocabulary(
+    dictionary: Path, frequencies: dict[str, int], size: int, check: Check = lambda: None
+) -> list[Word]:
+    """Choose the most common dictionary words, counting every form of a word together."""
+    entries, form_of = _read_dictionary(dictionary, frequencies, check)
+    best = {lemma: _usual_word(words, frequencies) for lemma, words in entries.items()}
+
+    scores: Counter[str] = Counter()
+    for form, count in frequencies.items():
+        parents = {parent for parent in form_of.get(form, ()) if parent in best and parent != form}
+        own = best.get(form)
+        if own and (not parents or own.pos in GRAMMAR_POS | {"adverb"}):
+            scores[form] += count
+            continue
+        # "Son" is both a Spanish noun (a sound) and a form of "ser" (they are). Share the count
+        # by how common each word is in its other forms.
+        shares = {parent: frequencies.get(parent, 0) + 1 for parent in parents}
+        if own:
+            shares[form] = max((frequencies.get(f, 0) for f in own.forms if f != form), default=0)
+        total = sum(shares.values())
+        for lemma, share in shares.items():
+            scores[lemma] += round(count * share / total) if total else 0
+        for parent in parents:
+            best[parent].forms.add(form)
+
+    words = [best[lemma] for lemma, _ in scores.most_common(size)]
+    for rank, word in enumerate(words, start=1):
+        word.rank = rank
+        word.forms.add(word.lemma)
+        word.glosses = word.glosses[:GLOSSES_PER_WORD]
+    return words
+
+
+def _usual_word(words: list[Word], frequencies: dict[str, int]) -> Word:
+    """Which word a spelling usually stands for, such as "poder": can, or power."""
+
+    def use_of_other_forms(word: Word) -> int:
+        return sum(frequencies.get(form, 0) for form in word.forms if form != word.lemma)
+
+    if any(word.pos in GRAMMAR_POS for word in words):
+        # These rarely have other forms. Many meanings are a better sign of the main word.
+        grammar = [word for word in words if word.pos in GRAMMAR_POS | {"adverb"}]
+        return max(grammar, key=lambda word: len(word.glosses))
+    return max(words, key=lambda word: (use_of_other_forms(word), len(word.glosses)))
+
+
+def _read_dictionary(
+    path: Path, frequencies: dict[str, int], check: Check
+) -> tuple[dict[str, list[Word]], dict[str, set[str]]]:
+    """Keep only what matters for common words, since the whole file wouldn't fit in memory."""
+    entries: defaultdict[str, list[Word]] = defaultdict(list)
+    form_of: defaultdict[str, set[str]] = defaultdict(set)
+    with gzip.open(path, "rt", encoding="utf-8") as lines:
+        for number, line in enumerate(lines):
+            if number % 5000 == 0:
+                check()
+            entry = json.loads(line)
+            word = entry.get("word", "")
+            if word not in frequencies or entry.get("pos") not in POS:
+                continue
+            glosses = []
+            # "Mi" is listed as a form of "mío", but it is worth learning as its own word.
+            own_word = POS[entry["pos"]] in GRAMMAR_POS
+            skipped = SKIPPED_SENSES - {"form-of", "alt-of"} if own_word else SKIPPED_SENSES
+            for sense in entry.get("senses", ()):
+                if not own_word:
+                    form_of[word].update(target["word"] for target in sense.get("form_of", ()))
+                if sense.get("glosses") and not skipped & set(sense.get("tags", ())):
+                    glosses.append(_shorten(sense["glosses"][-1]))
+            glosses = [gloss for gloss in dict.fromkeys(glosses) if gloss]
+            if glosses:
+                forms = {
+                    form["form"].lower()
+                    for form in entry.get("forms", ())
+                    if not NOT_FORMS & set(form.get("tags", ()))
+                    and tokenize(form["form"]) == [form["form"].lower()]
+                }
+                entries[word].append(Word(word, POS[entry["pos"]], glosses, forms))
+    return entries, form_of
+
+
+def _shorten(gloss: str) -> str:
+    while (simpler := re.sub(r"\s*\([^()]*\)", "", gloss)) != gloss:
+        gloss = simpler  # one layer of brackets at a time
+    gloss = gloss.split(";")[0].strip(" .:,")
+    return "" if len(gloss) > 80 or LETTER_NAME.match(gloss) else gloss
+
+
+def choose_sentences(
+    sentences: Path,
+    links: Path,
+    translations: Path,
+    vocabulary: list[Word],
+    check: Check = lambda: None,
+) -> list[ExampleSentence]:
+    """Pick short sentences made only of vocabulary words, easiest first.
+
+    Requiring known words also keeps out sentences with words the vocabulary leaves out, such
+    as vulgar ones.
+    """
+    by_form: defaultdict[str, set[int]] = defaultdict(set)
+    for index, word in enumerate(vocabulary):
+        for form in word.forms:
+            by_form[form].add(index)
+
+    candidates = []
+    for number, (id, _, text) in enumerate(_rows(sentences, 3)):
+        if number % 20_000 == 0:
+            check()
+        tokens = tokenize(text)
+        if len(tokens) in SENTENCE_LENGTH and all(token in by_form for token in tokens):
+            hardest = max(min(by_form[token]) for token in tokens)
+            words = frozenset(index for token in tokens for index in by_form[token])
+            candidates.append((hardest, int(id), text, words))
+    candidates.sort(key=lambda row: row[:2])
+
+    wanted = {row[1] for row in candidates}
+    link_of: dict[int, int] = {}
+    for id, translation_id in _rows(links, 2):
+        if int(id) in wanted:
+            link_of.setdefault(int(id), int(translation_id))
+    needed, english = set(link_of.values()), {}
+    for number, (id, _, text) in enumerate(_rows(translations, 3)):
+        if number % 100_000 == 0:
+            check()
+        if int(id) in needed:
+            english[int(id)] = text
+
+    uses: Counter[int] = Counter()
+    chosen = []
+    for _, id, text, words in candidates:
+        translation = english.get(link_of.get(id, 0))
+        if translation and any(uses[word] < SENTENCES_PER_WORD for word in words):
+            uses.update(words)
+            chosen.append(ExampleSentence(id, text, translation, words))
+    return chosen
+
+
+def _rows(path: Path, columns: int) -> Iterator[list[str]]:
+    with bz2.open(path, "rt", encoding="utf-8") as lines:
+        for line in lines:
+            row = line.rstrip("\n").split("\t")
+            if len(row) == columns:
+                yield row

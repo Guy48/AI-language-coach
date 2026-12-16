@@ -104,13 +104,18 @@ def review_word(
 
 
 def due_words(
-    session: Session, learner_id: int, limit: int = 20, now: datetime | None = None
+    session: Session, learner_id: int, language: str, limit: int = 20, now: datetime | None = None
 ) -> list[LearnerWord]:
     """Words to review now, most overdue first."""
     return list(
         session.scalars(
             select(LearnerWord)
-            .where(LearnerWord.learner_id == learner_id, LearnerWord.due <= (now or utcnow()))
+            .join(LearnerWord.lexeme)
+            .where(
+                LearnerWord.learner_id == learner_id,
+                Lexeme.language == language,
+                LearnerWord.due <= (now or utcnow()),
+            )
             .order_by(LearnerWord.due, LearnerWord.lexeme_id)
             .limit(limit)
             .options(joinedload(LearnerWord.lexeme))
@@ -118,11 +123,12 @@ def due_words(
     )
 
 
-def count_words(session: Session, learner_id: int) -> dict[str, int]:
+def count_words(session: Session, learner_id: int, language: str) -> dict[str, int]:
     """How many words are still being learned, and how many have reached long-term review."""
     rows = session.execute(
         select(LearnerWord.state, func.count())
-        .where(LearnerWord.learner_id == learner_id)
+        .join(LearnerWord.lexeme)
+        .where(LearnerWord.learner_id == learner_id, Lexeme.language == language)
         .group_by(LearnerWord.state)
     )
     by_state = {state: count for state, count in rows}

@@ -4,6 +4,112 @@
  */
 
 export interface paths {
+    "/api/learners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Learners */
+        get: operations["list_learners_api_learners_get"];
+        put?: never;
+        /** Create Learner */
+        post: operations["create_learner_api_learners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Language */
+        post: operations["add_language_api_learners__learner_id__languages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Languages */
+        get: operations["list_languages_api_languages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/languages/{code}/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Language
+         * @description Start downloading. Ask for the language list again to follow the progress.
+         */
+        post: operations["install_language_api_languages__code__install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/techniques": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Techniques */
+        get: operations["list_techniques_api_techniques_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Knowledge */
+        get: operations["search_knowledge_api_knowledge_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/providers": {
         parameters: {
             query?: never;
@@ -181,6 +287,36 @@ export interface components {
             model: string;
             effort?: components["schemas"]["Effort"] | null;
         };
+        /**
+         * Collection
+         * @enum {string}
+         */
+        Collection: "techniques" | "research" | "grammar" | "vocabulary";
+        /** ConsentIn */
+        ConsentIn: {
+            /**
+             * Agreed
+             * @constant
+             */
+            agreed: true;
+        };
+        /** DownloadOut */
+        DownloadOut: {
+            /** Title */
+            title: string;
+            /** Purpose */
+            purpose: string;
+            /** Url */
+            url: string;
+            /** Size Mb */
+            size_mb: number;
+            /** Source */
+            source: string;
+            /** Licence */
+            licence: string;
+            /** Licence Url */
+            licence_url: string;
+        };
         /** @enum {string} */
         Effort: "low" | "medium" | "high";
         /** HTTPValidationError */
@@ -198,6 +334,19 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** InstallOut */
+        InstallOut: {
+            state: components["schemas"]["InstallState"];
+            /** Step */
+            step: string;
+            /** Fraction */
+            fraction: number;
+        };
+        /**
+         * InstallState
+         * @enum {string}
+         */
+        InstallState: "running" | "done" | "failed";
         /** KeyIn */
         KeyIn: {
             /**
@@ -211,6 +360,48 @@ export interface components {
          * @enum {string}
          */
         KeySource: "environment" | "stored" | "sign_in" | "not_needed" | "missing";
+        /** LanguageIn */
+        LanguageIn: {
+            /** Language */
+            language: string;
+        };
+        /** LanguageOut */
+        LanguageOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Native Name */
+            native_name: string;
+            /** Installed */
+            installed: boolean;
+            /** Downloads */
+            downloads: components["schemas"]["DownloadOut"][];
+            installation: components["schemas"]["InstallOut"] | null;
+        };
+        /** LearnerIn */
+        LearnerIn: {
+            /** Name */
+            name: string;
+            /** Languages */
+            languages: string[];
+        };
+        /** LearnerLanguageOut */
+        LearnerLanguageOut: {
+            /** Language */
+            language: string;
+            /** Cefr Level */
+            cefr_level: string | null;
+        };
+        /** LearnerOut */
+        LearnerOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Languages */
+            languages: components["schemas"]["LearnerLanguageOut"][];
+        };
         /** LocalOnlyIn */
         LocalOnlyIn: {
             /** Enabled */
@@ -232,6 +423,24 @@ export interface components {
                 [key: string]: components["schemas"]["AgentOut"];
             };
         };
+        /** PassageOut */
+        PassageOut: {
+            collection: components["schemas"]["Collection"];
+            /** Language */
+            language: string;
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Matched Text */
+            matched_text: string;
+            /** Score */
+            score: number;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
         /** ProviderOut */
         ProviderOut: {
             /** Id */
@@ -243,6 +452,43 @@ export interface components {
             key: components["schemas"]["KeySource"];
             /** Default Model */
             default_model: string | null;
+        };
+        /**
+         * SearchMode
+         * @enum {string}
+         */
+        SearchMode: "vector" | "keyword" | "hybrid";
+        /** SourceOut */
+        SourceOut: {
+            /** Id */
+            id: string;
+            /** Authors */
+            authors: string;
+            /** Year */
+            year: number;
+            /** Title */
+            title: string;
+            /** Journal */
+            journal: string;
+            /** Url */
+            url: string;
+            /** Note */
+            note: string;
+        };
+        /** TechniqueOut */
+        TechniqueOut: {
+            /** Number */
+            number: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** What */
+            what: string;
+            /** Why */
+            why: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -284,6 +530,204 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_learners_api_learners_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerOut"][];
+                };
+            };
+        };
+    };
+    create_learner_api_learners_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LearnerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_language_api_learners__learner_id__languages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_languages_api_languages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"][];
+                };
+            };
+        };
+    };
+    install_language_api_languages__code__install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_techniques_api_techniques_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechniqueOut"][];
+                };
+            };
+        };
+    };
+    search_knowledge_api_knowledge_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                language?: string[];
+                collection?: components["schemas"]["Collection"][] | null;
+                mode?: components["schemas"]["SearchMode"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_providers_api_providers_get: {
         parameters: {
             query?: never;

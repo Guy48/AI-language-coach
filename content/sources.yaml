@@ -1,0 +1,113 @@
+# The papers behind language-learning-techniques.md, checked against Crossref on 2026-12-16.
+# `also_at` is the address the techniques file uses when it doesn't give the DOI.
+- id: kim-webb-2022
+  doi: 10.1111/lang.12479
+  authors: "Kim & Webb"
+  year: 2022
+  title: "The Effects of Spaced Practice on Second Language Learning: A Meta-Analysis"
+  journal: "Language Learning"
+- id: rice-tokowicz-2020
+  doi: 10.1017/S0272263119000500
+  authors: "Rice & Tokowicz"
+  year: 2020
+  title: "A Review of Laboratory Studies of Adult Second Language Vocabulary Training"
+  journal: "Studies in Second Language Acquisition"
+- id: maie-2025
+  doi: 10.1002/tesq.3391
+  authors: "Maie, Oikawa, Chen & Uchihara"
+  year: 2025
+  title: "Cumulative Testing for L2 Vocabulary Learning: The Impact of Retrieval Practice and Proficiency"
+  journal: "TESOL Quarterly"
+- id: chen-miller-ke-2026
+  doi: 10.1017/S0142716426100691
+  authors: "Chen, Miller & Ke"
+  year: 2026
+  title: "The effect of contextual diversity on L1 and L2 word learning: A systematic review and meta-analysis"
+  journal: "Applied Psycholinguistics"
+- id: oikawa-uchihara-2026
+  doi: 10.1017/S0272263126101818
+  authors: "Oikawa & Uchihara"
+  year: 2026
+  title: "The effects of contextual diversity on incidental vocabulary learning"
+  journal: "Studies in Second Language Acquisition"
+  also_at: https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/effects-of-contextual-diversity-on-incidental-vocabulary-learning/F83A1EB55404E2E07FDC1695B0BC2BAE
+- id: sangers-2025
+  doi: 10.1007/s10648-025-10068-6
+  authors: "Sangers, van der Sande, Welie, Dobber & van Steensel"
+  year: 2025
+  title: "Learning a Language Through Reading: A Meta-analysis of Studies on the Effects of Extensive Reading on Second and Foreign Language Learning"
+  journal: "Educational Psychology Review"
+- id: de-vos-2018
+  doi: 10.1111/lang.12296
+  authors: "de Vos, Schriefers, Nivard & Lemhöfer"
+  year: 2018
+  title: "A Meta-Analysis and Meta-Regression of Incidental Second Language Word Learning from Spoken Input"
+  journal: "Language Learning"
+- id: webb-2023
+  doi: 10.1017/S0261444822000507
+  authors: "Webb, Uchihara & Yanagisawa"
+  year: 2023
+  title: "How effective is second language incidental vocabulary learning? A meta-analysis"
+  journal: "Language Teaching"
+  also_at: https://www.cambridge.org/core/journals/language-teaching/article/how-effective-is-second-language-incidental-vocabulary-learning-a-metaanalysis/E38E3468FD2090B1FA3051051DE8E70C
+- id: keck-2006
+  doi: 10.1075/lllt.13.08kec
+  authors: "Keck, Iberri-Shea, Tracy-Ventura & Wa-Mbaleka"
+  year: 2006
+  title: "Investigating the empirical link between task-based interaction and acquisition: A meta-analysis"
+  journal: "Language Learning & Language Teaching"
+- id: loewen-sato-2018
+  doi: 10.1017/S0261444818000125
+  authors: "Loewen & Sato"
+  year: 2018
+  title: "Interaction and instructed second language acquisition"
+  journal: "Language Teaching"
+  also_at: https://www.cambridge.org/core/journals/language-teaching/article/interaction-and-instructed-second-language-acquisition/78A156EE200F744F5978F99BFB073DBE
+- id: he-godfroid-li-2026
+  doi: 10.1017/S0272263126101843
+  authors: "He, Godfroid & Li"
+  year: 2026
+  title: "Decoding the noticing function of output: The roles of attention and awareness during L2 grammar learning"
+  journal: "Studies in Second Language Acquisition"
+- id: russell-2014
+  doi: 10.1111/flan.12077
+  authors: "Russell"
+  year: 2014
+  title: "A Closer Look at the Output Hypothesis: The Effect of Pushed Output on Noticing and Inductive Learning of the Spanish Future Tense"
+  journal: "Foreign Language Annals"
+- id: li-2010
+  doi: 10.1111/j.1467-9922.2010.00561.x
+  authors: "Li"
+  year: 2010
+  title: "The Effectiveness of Corrective Feedback in SLA: A Meta-Analysis"
+  journal: "Language Learning"
+- id: lyster-saito-2010
+  doi: 10.1017/S0272263109990520
+  authors: "Lyster & Saito"
+  year: 2010
+  title: "Oral Feedback in Classroom SLA: A Meta-Analysis"
+  journal: "Studies in Second Language Acquisition"
+- id: li-sun-2024
+  doi: 10.1111/flan.12726
+  authors: "Li & Sun"
+  year: 2024
+  title: "Effects of different forms of explicit instruction on L2 development: A meta-analysis"
+  journal: "Foreign Language Annals"
+- id: uchihara-karas-thomson-2025
+  doi: 10.1017/S0272263125100879
+  authors: "Uchihara, Karas & Thomson"
+  year: 2025
+  title: "High variability phonetic training (HVPT): A meta-analysis of L2 perceptual training studies"
+  journal: "Studies in Second Language Acquisition"
+- id: abdi-tabari-oral-2025
+  doi: 10.1016/j.system.2025.103868
+  authors: "Abdi Tabari, Zhuang & Farahanynia"
+  year: 2025
+  title: "Task repetition and L2 oral performance: A meta-analysis"
+  journal: "System"
+- id: abdi-tabari-written-2025
+  doi: 10.1016/j.jslw.2025.101255
+  authors: "Abdi Tabari, Zhuang & Farahanynia"
+  year: 2025
+  title: "Task repetition and L2 written performance: A meta-analysis"
+  journal: "Journal of Second Language Writing"

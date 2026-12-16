@@ -11,12 +11,14 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from coach import __version__
-from coach.api import models
+from coach.api import knowledge, languages, learners, models
 from coach.config import Settings, get_settings
 from coach.context import open_context
+from coach.languages.install import AlreadyInstallingError
 from coach.llm.base import ErrorKind, LLMError
 from coach.llm.secrets import KeyringSecrets, SecretStore
-from coach.services.errors import NotFoundError
+from coach.rag.embed import Embedder
+from coach.services.errors import NotFoundError, NotReadyError
 
 # Rejecting other Host headers stops a web page from reaching this unauthenticated
 # local API through DNS rebinding.
@@ -36,16 +38,23 @@ class Health(BaseModel):
     version: str
 
 
-def create_app(settings: Settings | None = None, secrets: SecretStore | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    secrets: SecretStore | None = None,
+    embedder: Embedder | None = None,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with open_context(settings or get_settings(), secrets or KeyringSecrets()) as context:
+        async with open_context(
+            settings or get_settings(), secrets or KeyringSecrets(), embedder
+        ) as context:
             app.state.context = context
             yield
 
     app = FastAPI(title="Language Coach", version=__version__, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
-    app.include_router(models.router, prefix="/api")
+    for part in (learners, languages, knowledge, models):
+        app.include_router(part.router, prefix="/api")
 
     @app.exception_handler(LLMError)
     async def llm_error(_request: Request, error: LLMError) -> JSONResponse:
@@ -61,6 +70,11 @@ def create_app(settings: Settings | None = None, secrets: SecretStore | None = N
     @app.exception_handler(NotFoundError)
     async def not_found(_request: Request, error: NotFoundError) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, 404)
+
+    @app.exception_handler(NotReadyError)
+    @app.exception_handler(AlreadyInstallingError)
+    async def not_now(_request: Request, error: Exception) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, 409)
 
     @app.get("/api/health")
     async def health() -> Health:

@@ -1,0 +1,38 @@
+# Questions that apply to every language, and the documents that answer them.
+# Keys are techniques/<key> or research/<source id>. Any one of them counts as found.
+
+# Seen while building the search.
+development:
+  - {ask: "how do I stop forgetting words after a few weeks", find: [techniques/spaced-repetition, research/kim-webb-2022]}
+  - {ask: "is cramming the night before a good idea", find: [techniques/spaced-repetition, research/kim-webb-2022]}
+  - {ask: "why should I test myself instead of rereading my notes", find: [techniques/active-recall, research/maie-2025, research/rice-tokowicz-2020]}
+  - {ask: "flashcards where I have to come up with the answer", find: [techniques/active-recall, research/rice-tokowicz-2020]}
+  - {ask: "seeing a word in many different sentences", find: [techniques/repeated-exposure-in-different-contexts, research/chen-miller-ke-2026, research/oikawa-uchihara-2026]}
+  - {ask: "does reading novels help me learn a language", find: [techniques/comprehensible-input, research/sangers-2025]}
+  - {ask: "picking up vocabulary by listening to podcasts and TV", find: [techniques/comprehensible-input, research/de-vos-2018, research/webb-2023]}
+  - {ask: "how hard should the texts I read be", find: [techniques/comprehensible-input, research/sangers-2025, research/webb-2023]}
+  - {ask: "benefits of chatting with a partner", find: [techniques/interactive-communication, research/keck-2006, research/loewen-sato-2018]}
+  - {ask: "what happens when two people sort out a misunderstanding", find: [techniques/interactive-communication, research/loewen-sato-2018, research/keck-2006]}
+  - {ask: "why write my own sentences rather than pick from multiple choice", find: [techniques/active-language-production, research/he-godfroid-li-2026, research/russell-2014]}
+  - {ask: "noticing what I can't say yet when I try to speak", find: [techniques/active-language-production, research/he-godfroid-li-2026, research/russell-2014]}
+  - {ask: "should a teacher fix my mistakes", find: [techniques/corrective-feedback, research/li-2010, research/lyster-saito-2010]}
+  - {ask: "evidence about correcting errors in class", find: [research/lyster-saito-2010, research/li-2010, techniques/corrective-feedback]}
+  - {ask: "is it useful to have grammar rules explained", find: [techniques/explicit-instruction, research/li-sun-2024]}
+  - {ask: "learning to hear sounds my language doesn't have", find: [techniques/phonetic-perception-training, research/uchihara-karas-thomson-2025]}
+  - {ask: "training with many different voices", find: [research/uchihara-karas-thomson-2025, techniques/phonetic-perception-training]}
+  - {ask: "doing the same speaking exercise twice", find: [techniques/task-repetition, research/abdi-tabari-oral-2025]}
+  - {ask: "rewriting an essay I already wrote", find: [techniques/task-repetition, research/abdi-tabari-written-2025]}
+  - {ask: "which study had thousands of participants on spacing", find: [research/kim-webb-2022, techniques/spaced-repetition]}
+
+# Written afterwards. Don't tune the search on these.
+held_out:
+  - {ask: "what is the best schedule for going over old material", find: [techniques/spaced-repetition, research/kim-webb-2022]}
+  - {ask: "quizzing myself on vocabulary", find: [techniques/active-recall, research/maie-2025, research/rice-tokowicz-2020]}
+  - {ask: "meeting the same word in new situations", find: [techniques/repeated-exposure-in-different-contexts, research/chen-miller-ke-2026, research/oikawa-uchihara-2026]}
+  - {ask: "can I learn words without studying them on purpose", find: [research/webb-2023, research/de-vos-2018, research/oikawa-uchihara-2026, techniques/comprehensible-input]}
+  - {ask: "why is talking with other people good for my level", find: [techniques/interactive-communication, research/loewen-sato-2018, research/keck-2006]}
+  - {ask: "being pushed to produce language myself", find: [techniques/active-language-production, research/russell-2014, research/he-godfroid-li-2026]}
+  - {ask: "what kind of correction works best", find: [techniques/corrective-feedback, research/li-2010, research/lyster-saito-2010]}
+  - {ask: "studying rules directly or just absorbing them", find: [techniques/explicit-instruction, research/li-sun-2024]}
+  - {ask: "I can't tell two similar sounds apart", find: [techniques/phonetic-perception-training, research/uchihara-karas-thomson-2025]}
+  - {ask: "will I get more fluent if I tell the same story again", find: [techniques/task-repetition, research/abdi-tabari-oral-2025]}

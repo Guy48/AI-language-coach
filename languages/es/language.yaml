@@ -1,0 +1,47 @@
+code: es
+name: Spanish
+native_name: Español
+vocabulary_size: 3000
+
+# The app shows this list and asks before downloading anything.
+downloads:
+  frequency:
+    title: Word frequencies
+    purpose: Puts the most useful words first
+    url: https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/es/es_50k.txt
+    size_mb: 0.7
+    source: FrequencyWords, from OpenSubtitles
+    licence: CC BY-SA 4.0
+    licence_url: https://creativecommons.org/licenses/by-sa/4.0/
+  dictionary:
+    title: Dictionary
+    purpose: English meanings and word forms
+    url: https://kaikki.org/dictionary/Spanish/kaikki.org-dictionary-Spanish.jsonl.gz
+    size_mb: 102.5
+    source: Wiktionary, extracted by Kaikki
+    licence: CC BY-SA 4.0
+    licence_url: https://creativecommons.org/licenses/by-sa/4.0/
+  sentences:
+    title: Example sentences
+    purpose: Real Spanish sentences
+    url: https://downloads.tatoeba.org/exports/per_language/spa/spa_sentences.tsv.bz2
+    size_mb: 6.4
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+  translations:
+    title: English sentences
+    purpose: Translations of the example sentences
+    url: https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2
+    size_mb: 25
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+  translation_links:
+    title: Translation links
+    purpose: Matches each sentence to its translation
+    url: https://downloads.tatoeba.org/exports/per_language/spa/spa-eng_links.tsv.bz2
+    size_mb: 1.8
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/

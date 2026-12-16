@@ -28,9 +28,9 @@ class NewMistake:
 
 
 def save_exercise(
-    session: Session, learner_id: int, type: str, content: dict[str, Any]
+    session: Session, learner_id: int, language: str, type: str, content: dict[str, Any]
 ) -> Exercise:
-    exercise = Exercise(learner_id=learner_id, type=type, content=content)
+    exercise = Exercise(learner_id=learner_id, language=language, type=type, content=content)
     session.add(exercise)
     session.flush()
     return exercise

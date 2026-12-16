@@ -1,0 +1,71 @@
+# Questions about Spanish, and the documents that answer them.
+# Keys are grammar/<file name> or vocabulary/<word>-<type>. Any one of them counts as found.
+
+# Seen while building the search.
+development:
+  # Grammar, in a learner's words
+  - {ask: "when do I say soy and when estoy", find: [grammar/ser-estar]}
+  - {ask: "two verbs for to be", find: [grammar/ser-estar]}
+  - {ask: "how to say I'm hungry", find: [grammar/tener-expressions]}
+  - {ask: "saying my age", find: [grammar/tener-expressions]}
+  - {ask: "why is it el agua if agua is feminine", find: [grammar/articles, grammar/noun-gender]}
+  - {ask: "is problema masculine or feminine", find: [grammar/noun-gender]}
+  - {ask: "making words plural when they end in z", find: [grammar/plural-nouns]}
+  - {ask: "does the adjective go before or after the noun", find: [grammar/adjective-agreement]}
+  - {ask: "endings for -ar -er -ir verbs", find: [grammar/present-regular]}
+  - {ask: "why puedo but podemos", find: [grammar/stem-changing-verbs]}
+  - {ask: "there are three chairs in the room", find: [grammar/hay]}
+  - {ask: "why me gustan and not me gusto", find: [grammar/gustar]}
+  - {ask: "are double negatives allowed", find: [grammar/negation]}
+  - {ask: "upside down question mark", find: [grammar/questions]}
+  - {ask: "how to say my sister's car", find: [grammar/possessives]}
+  - {ask: "half past six", find: [grammar/telling-time]}
+  - {ask: "talking about plans for the weekend", find: [grammar/near-future, grammar/future-tense]}
+  - {ask: "I am eating right now", find: [grammar/present-progressive]}
+  - {ask: "expressing that I must do something", find: [grammar/obligation]}
+  - {ask: "what does se mean in levantarse", find: [grammar/reflexive-verbs]}
+  - {ask: "replace a noun with it or them", find: [grammar/direct-object-pronouns]}
+  - {ask: "why se lo doy instead of le lo doy", find: [grammar/double-object-pronouns]}
+  - {ask: "extra a before a person's name", find: [grammar/personal-a]}
+  - {ask: "knowing a fact versus knowing a person", find: [grammar/saber-conocer]}
+  - {ask: "bigger than, smaller than", find: [grammar/comparisons]}
+  - {ask: "what I did yesterday", find: [grammar/preterite, grammar/preterite-vs-imperfect]}
+  - {ask: "things I used to do as a child", find: [grammar/imperfect]}
+  - {ask: "which past tense for background description", find: [grammar/preterite-vs-imperfect, grammar/imperfect]}
+  - {ask: "have you ever been to Mexico", find: [grammar/present-perfect]}
+  - {ask: "por o para", find: [grammar/por-para]}
+  - {ask: "where to put the tilde on a word", find: [grammar/accents-stress]}
+  - {ask: "I've been studying here for three years", find: [grammar/time-expressions-hace]}
+  - {ask: "telling someone not to do something", find: [grammar/commands]}
+  - {ask: "I want him to call me", find: [grammar/present-subjunctive]}
+  - {ask: "if I won the lottery I would buy a house", find: [grammar/if-clauses]}
+
+  # Vocabulary
+  - {ask: "word for rain", find: [vocabulary/lluvia-noun]}
+  - {ask: "how do you say airport", find: [vocabulary/aeropuerto-noun]}
+  - {ask: "zapato", find: [vocabulary/zapato-noun]}
+  - {ask: "a verb that means to dream", find: [vocabulary/soñar-verb]}
+  - {ask: "queso", find: [vocabulary/queso-noun]}
+
+# Written afterwards. Don't tune the search on these.
+held_out:
+  - {ask: "is it soy cansado or estoy cansado", find: [grammar/ser-estar]}
+  - {ask: "I'm cold", find: [grammar/tener-expressions]}
+  - {ask: "which words are feminine", find: [grammar/noun-gender]}
+  - {ask: "do colours change for feminine nouns", find: [grammar/adjective-agreement]}
+  - {ask: "irregular yo forms like hago and pongo", find: [grammar/present-irregular]}
+  - {ask: "my head hurts", find: [grammar/gustar]}
+  - {ask: "how to say nobody and nothing", find: [grammar/negation]}
+  - {ask: "what time does the train leave", find: [grammar/telling-time]}
+  - {ask: "giving something to someone, him or her", find: [grammar/indirect-object-pronouns, grammar/double-object-pronouns]}
+  - {ask: "the most beautiful city in the country", find: [grammar/comparisons]}
+  - {ask: "fui, tuve, hice", find: [grammar/preterite]}
+  - {ask: "difference between comí and comía", find: [grammar/preterite-vs-imperfect, grammar/preterite, grammar/imperfect]}
+  - {ask: "words that have irregular participles", find: [grammar/present-perfect]}
+  - {ask: "two ways to translate for", find: [grammar/por-para]}
+  - {ask: "asking politely for something in a restaurant", find: [grammar/conditional]}
+  - {ask: "what will happen tomorrow", find: [grammar/future-tense, grammar/near-future]}
+  - {ask: "when you get home, call me", find: [grammar/subjunctive-time]}
+  - {ask: "people say that, one does this", find: [grammar/impersonal-se]}
+  - {ask: "the man who lives next door", find: [grammar/relative-pronouns]}
+  - {ask: "a word for shoe", find: [vocabulary/zapato-noun]}

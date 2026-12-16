@@ -12,21 +12,31 @@ from coach import __version__
 from coach.api.app import create_app
 from coach.config import get_settings
 from coach.context import open_context
-from coach.evaluation import local_models
+from coach.evaluation import local_models, retrieval
+from coach.languages.download import DownloadError
+from coach.languages.install import install, needed_downloads
+from coach.languages.pack import get_pack
 from coach.llm.base import LLMError
 from coach.llm.check import check_model
 from coach.llm.registry import PROVIDERS, ProviderRegistry
 from coach.llm.secrets import KeyringSecrets
+from coach.rag.index import KNOWLEDGE, Collection
+from coach.rag.search import SearchMode
+from coach.rag.search import search as search_knowledge
+from coach.services import knowledge
+from coach.services.errors import NotFoundError, NotReadyError
 from coach.services.model_settings import ModelChoice
 
 main = typer.Typer(no_args_is_help=True, help="AI language coach.")
 key_commands = typer.Typer(no_args_is_help=True, help="Manage API keys for cloud providers.")
 main.add_typer(key_commands, name="key")
+language_commands = typer.Typer(no_args_is_help=True, help="Manage the languages to learn.")
+main.add_typer(language_commands, name="language")
 eval_commands = typer.Typer(no_args_is_help=True, help="Measure quality.")
 main.add_typer(eval_commands, name="eval")
 
 
-def _fail(error: LLMError) -> typer.Exit:
+def _fail(error: Exception) -> typer.Exit:
     typer.secho(str(error), fg="red", err=True)
     return typer.Exit(1)
 
@@ -81,6 +91,92 @@ def check(provider: str, model: Annotated[str | None, typer.Argument()] = None) 
         raise _fail(error) from error
 
 
+@main.command()
+def search(
+    question: str,
+    language: Annotated[list[str], typer.Option(help="Also search this language.")] = [],  # noqa: B006
+    mode: SearchMode = SearchMode.HYBRID,
+    words: Annotated[bool, typer.Option(help="Search words instead of knowledge.")] = False,
+    limit: int = 5,
+) -> None:
+    """Search the knowledge base."""
+    collections = (Collection.VOCABULARY,) if words else KNOWLEDGE
+
+    async def run() -> None:
+        async with open_context(get_settings(), KeyringSecrets()) as context:
+            with context.sessions() as session:
+                passages = search_knowledge(
+                    session,
+                    context.embedder,
+                    question,
+                    languages=language,
+                    collections=collections,
+                    limit=limit,
+                    mode=mode,
+                )
+                sources = knowledge.sources_for(session, passages)
+                for passage in passages:
+                    document = passage.document
+                    typer.secho(f"{document.title}  [{document.collection}]", bold=True)
+                    typer.echo(f"  {passage.matched_text}")
+                    for source in sources.get(document.id, []):
+                        typer.echo(f"  - {source.authors} ({source.year}) {source.url}")
+
+    try:
+        asyncio.run(run())
+    except NotReadyError as error:
+        raise _fail(error) from error
+
+
+@language_commands.command("list")
+def list_languages() -> None:
+    """Show the languages on offer and which are installed."""
+
+    async def run() -> None:
+        async with open_context(get_settings(), KeyringSecrets()) as context:
+            with context.sessions() as session:
+                installed = knowledge.installed_languages(session)
+            for code, pack in context.packs.items():
+                state = "installed" if code in installed else "not installed"
+                typer.echo(f"{code:4} {pack.manifest.name:12} {state}")
+
+    asyncio.run(run())
+
+
+@language_commands.command("install")
+def install_language(
+    code: str,
+    yes: Annotated[bool, typer.Option("--yes", help="Agree to the downloads now.")] = False,
+) -> None:
+    """Download a language's materials, after showing what they are and asking you."""
+
+    async def run() -> None:
+        async with open_context(get_settings(), KeyringSecrets()) as context:
+            pack = get_pack(context.packs, code)
+            downloads = needed_downloads(context.installation, pack)
+            typer.echo(f"{pack.manifest.name} needs these downloads:")
+            for item in downloads:
+                typer.echo(f"  {item.size_mb:6.1f} MB  {item.title}: {item.source}, {item.licence}")
+            typer.echo(f"  {sum(item.size_mb for item in downloads):6.1f} MB  in total")
+            if not yes:
+                typer.confirm("Download them to this computer?", abort=True)
+            shown = ""
+
+            def report(step: str, _fraction: float) -> None:
+                nonlocal shown
+                if step != shown:
+                    shown = step
+                    typer.echo(step)
+
+            install(context.installation, pack, report)
+            typer.echo("Ready.")
+
+    try:
+        asyncio.run(run())
+    except (NotFoundError, DownloadError) as error:
+        raise _fail(error) from error
+
+
 @key_commands.command("list")
 def list_keys() -> None:
     """Show where each provider's key comes from, never the key itself."""
@@ -109,6 +205,34 @@ def delete_key(provider: str) -> None:
     except LLMError as error:
         raise _fail(error) from error
     typer.echo("Deleted.")
+
+
+@eval_commands.command("retrieval")
+def eval_retrieval(language: str = "es") -> None:
+    """Compare the search methods on questions with known answers. Uses no language model."""
+    settings = get_settings()
+
+    async def run() -> None:
+        async with open_context(settings, KeyringSecrets()) as context:
+            pack = get_pack(context.packs, language)
+            cases = retrieval.load_cases(
+                settings.evals_dir / "retrieval_cases.yaml", pack.folder / "retrieval_cases.yaml"
+            )
+            with context.sessions() as session:
+                if language not in knowledge.installed_languages(session):
+                    raise NotReadyError(f"Install {pack.manifest.name} first.")
+                for key in retrieval.missing_documents(session, cases, language):
+                    typer.echo(f"Not in the knowledge base: {key}")
+                report = retrieval.compare(session, context.embedder, cases, language)
+        path = settings.evals_dir / "reports" / f"retrieval-{language}.md"
+        heading = f"# Retrieval quality: {pack.manifest.name}\n\nRun on {date.today()}.\n\n"
+        path.write_text(heading + report, encoding="utf-8", newline="\n")
+        typer.echo(report)
+
+    try:
+        asyncio.run(run())
+    except (NotFoundError, NotReadyError) as error:
+        raise _fail(error) from error
 
 
 @eval_commands.command("local-models")
