@@ -123,6 +123,43 @@ def due_words(
     )
 
 
+def count_due(session: Session, learner_id: int, language: str, now: datetime | None = None) -> int:
+    return (
+        session.scalar(
+            select(func.count())
+            .select_from(LearnerWord)
+            .join(LearnerWord.lexeme)
+            .where(
+                LearnerWord.learner_id == learner_id,
+                Lexeme.language == language,
+                LearnerWord.due <= (now or utcnow()),
+            )
+        )
+        or 0
+    )
+
+
+def suggest_new_words(
+    session: Session, learner_id: int, language: str, limit: int = 10
+) -> list[Lexeme]:
+    """The most common words the learner hasn't met yet."""
+    met = select(LearnerWord.lexeme_id).where(LearnerWord.learner_id == learner_id)
+    return list(
+        session.scalars(
+            select(Lexeme)
+            .where(
+                Lexeme.language == language,
+                Lexeme.frequency_rank.is_not(None),
+                # Words like "of" are better learned through grammar than one at a time.
+                Lexeme.pos.in_(("noun", "verb", "adjective", "adverb")),
+                Lexeme.id.not_in(met),
+            )
+            .order_by(Lexeme.frequency_rank)
+            .limit(limit)
+        )
+    )
+
+
 def count_words(session: Session, learner_id: int, language: str) -> dict[str, int]:
     """How many words are still being learned, and how many have reached long-term review."""
     rows = session.execute(

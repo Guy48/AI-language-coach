@@ -4,8 +4,8 @@ A local-first language coach that builds exercises from ten evidence-based learn
 It is built on retrieval-augmented generation, a Model Context Protocol server and a LangGraph
 multi-agent workflow, and works with local or cloud models.
 
-**Status:** phase 2 of 6. You can choose a language, download its materials and search the
-knowledge base. The MCP server, agents and exercises come next.
+**Status:** phase 3 of 6. You can choose a language, download its materials, search the
+knowledge base and connect an outside app over MCP. The agents and exercises come next.
 
 ## Run it
 
@@ -48,6 +48,48 @@ From the command line, `uv run coach language install es` does the same, and ask
 ```powershell
 uv run coach search "why should I test myself"
 uv run coach search "when do I use estar" --language es
+```
+
+## The MCP server
+
+Agents reach learner data and knowledge only through MCP tools, and outside apps can use the
+same server.
+
+| Tool | What it does | Learning | Retrieval | Generation | Evaluation |
+|---|---|:-:|:-:|:-:|:-:|
+| `coach_get_profile` | Level, word counts and weak grammar | ✓ | | | |
+| `coach_get_practice_words` | Words due for review, then new ones | ✓ | | | |
+| `coach_get_history` | Latest answers and mistakes | ✓ | | | |
+| `coach_list_grammar` | Grammar topics by level | ✓ | | | |
+| `coach_search_knowledge` | Techniques, research and grammar notes | | ✓ | | |
+| `coach_get_grammar_point` | One full grammar note | | ✓ | | ✓ |
+| `coach_search_vocabulary` | A word by form or meaning | | | ✓ | ✓ |
+| `coach_find_sentences` | Real sentences that use a word | | | ✓ | |
+| `coach_record_result` | Saves an exercise result | | | | ✓ |
+| `coach_review_word` | Saves a word review (outside apps only) | | | | |
+
+There are also resources (`coach://profile`, `coach://techniques` and
+`coach://grammar/{language}/{key}`) and two prompts, `practice_session` and `explain_technique`.
+
+- **One learner per server.** The app chooses the learner when the server starts. No tool takes a
+  learner ID, so a model can't ask for someone else's data.
+- **Least privilege.** Each agent gets a server with only the tools ticked above. The others
+  don't exist there, so a confused or manipulated model can't call them.
+- **Read-only for outside apps** unless you add `--allow-changes`.
+- **Useful errors.** A wrong argument comes back with what to do instead, so a model can correct
+  itself.
+
+To connect Claude Desktop, add this to `claude_desktop_config.json` with your own path:
+
+```json
+{
+  "mcpServers": {
+    "language-coach": {
+      "command": "uv",
+      "args": ["--directory", "C:\\path\\to\\language-coach\\backend", "run", "coach", "mcp"]
+    }
+  }
+}
 ```
 
 ## Choose your models

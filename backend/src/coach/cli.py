@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from contextlib import suppress
 from datetime import date
 from typing import Annotated
 
@@ -20,10 +21,11 @@ from coach.llm.base import LLMError
 from coach.llm.check import check_model
 from coach.llm.registry import PROVIDERS, ProviderRegistry
 from coach.llm.secrets import KeyringSecrets
+from coach.mcp_server.server import READ_TOOLS, WRITE_TOOLS, create_server
 from coach.rag.index import KNOWLEDGE, Collection
 from coach.rag.search import SearchMode
 from coach.rag.search import search as search_knowledge
-from coach.services import knowledge
+from coach.services import knowledge, learners
 from coach.services.errors import NotFoundError, NotReadyError
 from coach.services.model_settings import ModelChoice
 
@@ -66,6 +68,35 @@ def serve(
         port=settings.port,
         reload=reload,
     )
+
+
+@main.command()
+def mcp(
+    learner: Annotated[int | None, typer.Option(help="Learner ID. Defaults to the first.")] = None,
+    allow_changes: Annotated[
+        bool, typer.Option(help="Also let the connected app save word reviews and results.")
+    ] = False,
+) -> None:
+    """Serve your learning data to an outside app such as Claude Desktop, over stdio."""
+
+    async def run() -> None:
+        async with open_context(get_settings(), KeyringSecrets()) as context:
+            with context.sessions() as session:
+                people = [person.id for person in learners.list_learners(session)]
+            if not people:
+                raise NotReadyError("Open the app and choose a language first.")
+            if learner is not None and learner not in people:
+                raise NotFoundError(f"There is no learner with ID {learner}")
+            allowed = READ_TOOLS | WRITE_TOOLS if allow_changes else READ_TOOLS
+            server = create_server(context, learner or people[0], allowed)
+            # The connected app may close suddenly, and then there is nobody left to answer.
+            with suppress(OSError):
+                await server.run_stdio_async()
+
+    try:
+        asyncio.run(run())
+    except (NotFoundError, NotReadyError) as error:
+        raise _fail(error) from error
 
 
 @main.command()

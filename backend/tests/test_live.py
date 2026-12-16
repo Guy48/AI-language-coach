@@ -1,16 +1,18 @@
-"""The same requests against real models: four small ones per provider.
+"""The same requests against real models: six small ones per provider.
 
 Run with `uv run pytest -m live`, or add `-k gemini` for one provider. Providers without a key
 are skipped. Gemini's free tier covers this, while Claude charges a few cents.
 """
 
+import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
+from mcp import Client
 
 from coach.config import Settings
-from coach.context import open_context
+from coach.context import AppContext, open_context
 from coach.llm.base import (
     Completion,
     LLMError,
@@ -23,6 +25,7 @@ from coach.llm.base import (
 from coach.llm.check import check_model
 from coach.llm.gateway import LLMGateway
 from coach.llm.secrets import KeyringSecrets
+from coach.mcp_server.server import create_server
 from coach.services.model_settings import ModelChoice
 
 pytestmark = [pytest.mark.anyio, pytest.mark.live]
@@ -91,3 +94,24 @@ async def test_streaming(gateway: LLMGateway, choice: ModelChoice):
     assert isinstance(final, Completion)
     assert "".join(pieces) == final.message.text
     assert "cinco" in final.message.text.lower()
+
+
+async def test_using_our_mcp_tools(gateway: LLMGateway, choice: ModelChoice, context: AppContext):
+    """A real model reads our tool definitions, picks one and uses what it returns."""
+    async with Client(create_server(context, 1)) as client:
+        tools = [
+            ToolSpec(tool.name, tool.description or "", tool.input_schema)
+            for tool in (await client.list_tools()).tools
+        ]
+        question = UserMessage("Look up what the Esperanto (eo) word 'domo' means.")
+        first = await gateway.complete("live-test", [question], tools=tools, choice=choice)
+        [call] = first.message.tool_calls
+        assert call.name == "coach_search_vocabulary"
+        result = await client.call_tool(call.name, call.arguments)
+        assert not result.is_error, result.content
+
+    answer = ToolResult(call.id, call.name, json.dumps(result.structured_content))
+    second = await gateway.complete(
+        "live-test", [question, first.message, answer], tools=tools, choice=choice
+    )
+    assert "house" in second.message.text.lower() or "home" in second.message.text.lower()

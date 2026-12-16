@@ -91,6 +91,21 @@ def find_words(session: Session, language: str, query: str, limit: int = 10) -> 
     )
 
 
+def words_for(session: Session, passages: list[Passage]) -> list[Lexeme]:
+    """The words behind vocabulary search results, in the same order."""
+    words = []
+    for document in (passage.document for passage in passages):
+        lemma, _, pos = document.key.rpartition("-")
+        words.append(
+            session.scalar(
+                select(Lexeme).where(
+                    Lexeme.language == document.language, Lexeme.lemma == lemma, Lexeme.pos == pos
+                )
+            )
+        )
+    return [word for word in words if word]
+
+
 def find_sentences(session: Session, lexeme_id: int, limit: int = 5) -> list[Sentence]:
     """Example sentences for a word, easiest first."""
     return list(

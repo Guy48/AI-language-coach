@@ -1,11 +1,17 @@
 import socket
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import pytest
 from sqlalchemy.orm import Session
 
+from coach.config import Settings
+from coach.context import AppContext, open_context
 from coach.db.session import SessionFactory, open_database
+from coach.languages.install import install
+from coach.llm.secrets import MemorySecrets
+from coach.services import learners
+from tests.fake_language import FakeEmbedder, write_pack
 from tests.fake_server import FakeServer, run_fake_server
 
 
@@ -61,3 +67,22 @@ def no_internet(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch)
         return look_up(host, *args, **kwargs)
 
     monkeypatch.setattr(socket, "getaddrinfo", local_only)
+
+
+@pytest.fixture
+async def context(tmp_path: Path, server: FakeServer) -> AsyncIterator[AppContext]:
+    """Esperanto and Ido are installed. Ana (1) learns Esperanto, and Beto (2) learns both."""
+    for code in ("eo", "ido"):
+        write_pack(tmp_path / "languages", server, code=code)
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        languages_dir=tmp_path / "languages",
+        crossref_url=f"{server.url}/crossref/",
+    )
+    async with open_context(settings, MemorySecrets(), FakeEmbedder()) as context:
+        for pack in context.packs.values():
+            install(context.installation, pack, lambda *_: None)
+        with context.sessions.begin() as session:
+            learners.create_learner(session, "Ana", ["eo"])
+            learners.create_learner(session, "Beto", ["eo", "ido"])
+        yield context

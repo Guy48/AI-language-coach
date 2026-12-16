@@ -36,6 +36,14 @@ def save_exercise(
     return exercise
 
 
+def get_exercise(session: Session, learner_id: int, exercise_id: int) -> Exercise:
+    """Someone else's exercise counts as missing."""
+    exercise = session.get(Exercise, exercise_id)
+    if exercise is None or exercise.learner_id != learner_id:
+        raise NotFoundError(f"There is no exercise with ID {exercise_id}")
+    return exercise
+
+
 def record_attempt(
     session: Session,
     learner_id: int,
@@ -54,9 +62,7 @@ def record_attempt(
     for value in (score, *(grammar_scores or {}).values()):
         if not 0 <= value <= 1:
             raise ValueError(f"Scores must be between 0 and 1, got {value}")
-    exercise = session.get(Exercise, exercise_id)
-    if exercise is None or exercise.learner_id != learner_id:
-        raise NotFoundError(f"There is no exercise with ID {exercise_id}")
+    get_exercise(session, learner_id, exercise_id)
 
     attempt = Attempt(
         exercise_id=exercise_id,
