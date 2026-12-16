@@ -1,136 +1,78 @@
-"""The real app for browser tests, with a made-up language and a scripted model.
+"""The real app for the browser tests, with a made-up language and a fake model.
 
-Playwright starts this, see frontend/playwright.config.ts. Nothing leaves the machine, and the
-data is thrown away afterwards. With E2E_NO_MODEL=1 every model call fails.
+Playwright starts this, see frontend/playwright.config.ts. With E2E_NO_MODEL=1, every request
+to a model fails.
 """
 
-import json
 import os
 import tempfile
-from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import uvicorn
+from langchain.messages import AIMessage
 
 from coach.api.app import create_app
 from coach.config import Settings
-from coach.llm.base import (
-    AssistantMessage,
-    Capabilities,
-    Completion,
-    ErrorKind,
-    LLMError,
-    LLMRequest,
-    StopReason,
-    StreamEvent,
-    ToolCall,
-)
-from coach.llm.registry import ProviderRegistry
-from coach.llm.secrets import MemorySecrets
+from coach.llm import AgentRole, ModelError
 from tests.fake_language import FakeEmbedder, write_pack
+from tests.fake_models import FakeModels, use_tools
 from tests.fake_server import run_fake_server
 
+LOOKUPS = use_tools(
+    ("coach_get_grammar_point", {"language": "eo", "key": "plural"}),
+    ("coach_search_knowledge", {"query": "corrective feedback", "collection": "techniques"}),
+    ("coach_find_sentences", {"word_id": 2}),
+)
 TIP = {"tip": "Practice with feedback helps.", "source_ids": ["li-2010"]}
-DRAFTS = {
-    "translate": {
-        "intro": "Add -j to a noun to talk about more than one.",
-        "tasks": [
-            {"question": "A cat is big.", "answers": ["Kato estas granda."]},
-            {"question": "A house is big.", "answers": ["Domo estas granda."]},
-            {"question": "Cats are big.", "answers": ["Katoj estas granda."]},
-        ],
-    },
-    "questions in English": {
-        "intro": "Kato estas granda. Domo estas granda. " * 6,
-        "tasks": [
-            {"question": "What is big?", "answers": ["the cat and the house"]},
-            {"question": "What size is the cat?", "answers": ["big"]},
-            {"question": "How many houses are there?", "answers": ["one"]},
-        ],
-    },
-    "goals in English": {
-        "intro": "You are in a pet shop and want to buy a cat.",
-        "tasks": [
-            {"question": "Find out if the cat is big.", "answers": ["It is very big"]},
-            {"question": "Find out what it costs.", "answers": ["Ten coins"]},
-        ],
-    },
-    "example text": {
-        "intro": "Write about your cat. Say how big it is and where it lives.",
-        "tasks": [{"question": "Write 3 to 6 sentences.", "answers": ["Kato estas granda."]}],
-    },
+GRAMMAR = TIP | {
+    "intro": "Add -j to a noun to talk about more than one.",
+    "tasks": [
+        {"question": "A cat is big.", "answers": ["Kato estas granda."]},
+        {"question": "A house is big.", "answers": ["Domo estas granda."]},
+        {"question": "Cats are big.", "answers": ["Katoj estas granda."]},
+    ],
 }
+READING = TIP | {
+    "intro": "Kato estas granda. Domo estas granda. " * 6,
+    "tasks": [
+        {"question": "What is big?", "answers": ["the cat and the house"]},
+        {"question": "What size is the cat?", "answers": ["big"]},
+        {"question": "How many houses are there?", "answers": ["one"]},
+    ],
+}
+REVIEW = [
+    {"number": 2, "correct": True, "corrected": ""},
+    {"number": 3, "correct": False, "corrected": "Katoj estas granda"},
+]
 
 
-class ScriptedModel:
+class ScriptedModels(FakeModels):
     """Answers by looking at what is asked, so tests can do things in any order."""
 
-    id = "scripted"
+    async def chat(self, role, messages, tools) -> AIMessage:
+        self._check()
+        return use_tools() if len(messages) > 2 else LOOKUPS
 
-    async def capabilities(self, model: str) -> Capabilities:
-        return Capabilities()
-
-    async def runs_locally(self, model: str) -> bool:
-        return True
-
-    async def complete(self, request: LLMRequest) -> Completion:
-        if os.environ.get("E2E_NO_MODEL"):
-            raise LLMError(ErrorKind.UNREACHABLE, "The model is switched off for this test.")
-        calls: tuple[ToolCall, ...] = ()
-        text = ""
-        if request.tools:
-            query = {"query": "corrective feedback", "collection": "techniques"}
-            note = {"language": "eo", "key": "plural"}
-            calls = (
-                ToolCall("a", "coach_search_knowledge", query),
-                ToolCall("b", "coach_get_grammar_point", note),
-            )
-        elif request.output_type is None:
-            text = "Saluton! Jes, la kato estas granda."
+    async def write(self, role, output_type, messages) -> Any:
+        self._check()
+        prompt = str(messages)
+        if role == AgentRole.LEARNING:
+            focus = "plural" if "grammar topic" in prompt else "pets"
+            reply = {"focus": focus, "reason": "This comes up in almost every conversation."}
+        elif role == AgentRole.GENERATION:
+            reply = GRAMMAR if "explain the rule" in prompt else READING
         else:
-            reply = self._structured(request.output_type.__name__, request.system)
-            text = json.dumps(reply)
-        stop = StopReason.TOOL_CALLS if calls else StopReason.DONE
-        return Completion(AssistantMessage(text, calls), stop, request.model)
+            about = {"explanation": "Remember the ending.", "category": "grammar"}
+            reply = {"items": [about | item for item in REVIEW]}
+        return output_type.model_validate(reply), AIMessage("")
 
-    def _structured(self, kind: str, system: str) -> dict:
-        match kind:
-            case "Plan":
-                focus = "plural" if "grammar topic" in system else "pets"
-                return {"focus": focus, "reason": "This comes up in almost every conversation."}
-            case "Draft":
-                return next(draft for hint, draft in DRAFTS.items() if hint in system) | TIP
-            case "Review":
-                item = {"explanation": "Remember the ending.", "category": "grammar"}
-                wrong = {"number": 3, "correct": False, "corrected": "Katoj estas granda"}
-                right = {"number": 2, "correct": True, "corrected": ""}
-                return {"items": [item | wrong, item | right]}
-            case _:
-                fix = {
-                    "learner_text": "du kato",
-                    "correction": "du katoj",
-                    "explanation": "Use -j for more than one.",
-                    "category": "grammar",
-                }
-                return {
-                    "mistakes": [fix],
-                    "goals_reached": [1],
-                    "comment": "Clear and friendly. Watch your plurals.",
-                }
-
-    async def stream(self, request: LLMRequest) -> AsyncIterator[StreamEvent]:
-        yield await self.complete(request)
-
-    async def list_models(self) -> list[str]:
-        return ["scripted-model"]
-
-    async def close(self) -> None:
-        pass
+    def _check(self) -> None:
+        if os.environ.get("E2E_NO_MODEL"):
+            raise ModelError("The model is switched off for this test.")
 
 
 def main() -> None:
-    model = ScriptedModel()
-    ProviderRegistry.get = lambda _self, _id: model  # type: ignore[method-assign]
     with run_fake_server() as files, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         write_pack(Path(tmp) / "languages", files)
         settings = Settings(
@@ -138,7 +80,7 @@ def main() -> None:
             languages_dir=Path(tmp) / "languages",
             crossref_url=f"{files.url}/crossref/",
         )
-        app = create_app(settings, MemorySecrets(gemini="key"), FakeEmbedder())
+        app = create_app(settings, FakeEmbedder(), ScriptedModels())
         uvicorn.run(app, port=int(os.environ["E2E_PORT"]), log_level="warning")
 
 

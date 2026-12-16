@@ -1,0 +1,223 @@
+# Ten learning techniques and the research behind them. Papers were checked against Crossref.
+
+techniques:
+  - key: spaced-repetition
+    name: Spaced repetition (distributed practice)
+    what: Review previously learned material at gradually separated time intervals rather than repeatedly
+      studying it in one session.
+    why: Spacing learning sessions strengthens long-term retention and reduces the rate at which information
+      is forgotten.
+    sources:
+      - kim-webb-2022
+      - rice-tokowicz-2020
+  - key: active-recall
+    name: Active recall (retrieval practice)
+    what: Instead of repeatedly reading or viewing information, actively try to retrieve it from memory
+      without looking at the answer.
+    why: Retrieving information strengthens memory and improves the ability to recall it independently
+      in the future.
+    sources:
+      - rice-tokowicz-2020
+      - maie-2025
+  - key: repeated-exposure-in-different-contexts
+    name: Repeated exposure in different contexts (contextual diversity)
+    what: Encounter the same vocabulary and grammatical structures multiple times across different
+      sentences, conversations, texts, and situations.
+    why: Exposure in diverse contexts helps learners develop richer representations of words, including
+      their different meanings and uses, rather than memorizing isolated translations.
+    sources:
+      - chen-miller-ke-2026
+      - oikawa-uchihara-2026
+  - key: comprehensible-input
+    name: Comprehensible input (extensive reading and listening)
+    what: Regularly consume reading and listening material that is appropriate to your proficiency
+      level and understandable in its overall meaning, even if it contains some unfamiliar words.
+    why: Meaningful exposure allows learners to gradually acquire vocabulary, grammatical structures,
+      and language patterns while improving comprehension.
+    sources:
+      - sangers-2025
+      - de-vos-2018
+      - webb-2023
+  - key: interactive-communication
+    name: Interactive communication (negotiation of meaning)
+    what: Participate in conversations where learners exchange information, ask questions, clarify
+      misunderstandings, and respond to other speakers.
+    why: Communication creates opportunities to process meaningful language, receive feedback, notice
+      gaps in knowledge, and adapt language use.
+    sources:
+      - keck-2006
+      - loewen-sato-2018
+  - key: active-language-production
+    name: Active language production (pushed output)
+    what: Actively produce language through speaking or writing instead of relying exclusively on
+      recognizing words or selecting predefined answers.
+    why: Producing language forces learners to retrieve vocabulary and construct grammatical sentences,
+      helping them notice gaps in their knowledge and improve their ability to express themselves.
+    sources:
+      - he-godfroid-li-2026
+      - russell-2014
+  - key: corrective-feedback
+    name: Corrective feedback (learning from mistakes)
+    what: Receive specific feedback when making mistakes, including the correct answer and an explanation
+      of what was wrong.
+    why: Feedback helps learners recognize the difference between their current knowledge and correct
+      language usage, allowing them to adjust and improve their language production.
+    sources:
+      - li-2010
+      - lyster-saito-2010
+  - key: explicit-instruction
+    name: Explicit instruction (direct grammar teaching)
+    what: Directly explain vocabulary, grammatical rules, pronunciation patterns, and language structures
+      before asking learners to practice applying them.
+    why: Explicit explanations help learners understand language patterns and apply them more accurately
+      instead of having to infer every rule from exposure alone.
+    sources:
+      - li-sun-2024
+  - key: phonetic-perception-training
+    name: Phonetic perception training (pronunciation training)
+    what: Practice distinguishing and recognizing unfamiliar language sounds by listening to different
+      words, speakers, and pronunciation variations, with feedback.
+    why: Training speech perception helps learners distinguish sounds that may be unfamiliar in their
+      native language, improving their ability to recognize spoken words and develop pronunciation.
+    sources:
+      - uchihara-karas-thomson-2025
+  - key: task-repetition
+    name: Task repetition (repeating meaningful activities)
+    what: Perform the same speaking or writing task multiple times, using feedback and previous attempts
+      to improve subsequent performances.
+    why: Repeating a familiar task reduces the effort required to plan what to say, allowing learners
+      to focus more attention on vocabulary, grammar, accuracy, and fluency.
+    sources:
+      - abdi-tabari-oral-2025
+      - abdi-tabari-written-2025
+
+sources:
+  - id: kim-webb-2022
+    doi: 10.1111/lang.12479
+    authors: Kim & Webb
+    year: 2022
+    title: 'The Effects of Spaced Practice on Second Language Learning: A Meta-Analysis'
+    journal: Language Learning
+    note: Meta-analysis of 48 experiments involving 3,411 participants.
+  - id: rice-tokowicz-2020
+    doi: 10.1017/S0272263119000500
+    authors: Rice & Tokowicz
+    year: 2020
+    title: A Review of Laboratory Studies of Adult Second Language Vocabulary Training
+    journal: Studies in Second Language Acquisition
+    note: Reviews evidence for spaced vocabulary practice and retrieval.
+  - id: maie-2025
+    doi: 10.1002/tesq.3391
+    authors: Maie, Oikawa, Chen & Uchihara
+    year: 2025
+    title: 'Cumulative Testing for L2 Vocabulary Learning: The Impact of Retrieval Practice and Proficiency'
+    journal: TESOL Quarterly
+    note: Research demonstrating benefits of testing learners on both new and previously learned vocabulary.
+  - id: chen-miller-ke-2026
+    doi: 10.1017/S0142716426100691
+    authors: Chen, Miller & Ke
+    year: 2026
+    title: 'The effect of contextual diversity on L1 and L2 word learning: A systematic review and
+      meta-analysis'
+    journal: Applied Psycholinguistics
+  - id: oikawa-uchihara-2026
+    doi: 10.1017/S0272263126101818
+    authors: Oikawa & Uchihara
+    year: 2026
+    title: The effects of contextual diversity on incidental vocabulary learning
+    journal: Studies in Second Language Acquisition
+  - id: sangers-2025
+    doi: 10.1007/s10648-025-10068-6
+    authors: Sangers, van der Sande, Welie, Dobber & van Steensel
+    year: 2025
+    title: 'Learning a Language Through Reading: A Meta-analysis of Studies on the Effects of Extensive
+      Reading on Second and Foreign Language Learning'
+    journal: Educational Psychology Review
+    note: Reviews the effects of extensive reading across multiple language skills.
+  - id: de-vos-2018
+    doi: 10.1111/lang.12296
+    authors: de Vos, Schriefers, Nivard & Lemhöfer
+    year: 2018
+    title: A Meta-Analysis and Meta-Regression of Incidental Second Language Word Learning from Spoken
+      Input
+    journal: Language Learning
+    note: Meta-analysis of 32 studies involving 1,964 participants.
+  - id: webb-2023
+    doi: 10.1017/S0261444822000507
+    authors: Webb, Uchihara & Yanagisawa
+    year: 2023
+    title: How effective is second language incidental vocabulary learning? A meta-analysis
+    journal: Language Teaching
+    note: Meta-analysis of vocabulary acquisition through meaning-focused input.
+  - id: keck-2006
+    doi: 10.1075/lllt.13.08kec
+    authors: Keck, Iberri-Shea, Tracy-Ventura & Wa-Mbaleka
+    year: 2006
+    title: 'Investigating the empirical link between task-based interaction and acquisition: A meta-analysis'
+    journal: Language Learning & Language Teaching
+    note: Meta-analysis of 14 studies.
+  - id: loewen-sato-2018
+    doi: 10.1017/S0261444818000125
+    authors: Loewen & Sato
+    year: 2018
+    title: Interaction and instructed second language acquisition
+    journal: Language Teaching
+    note: Research review examining the role of interaction in language development.
+  - id: he-godfroid-li-2026
+    doi: 10.1017/S0272263126101843
+    authors: He, Godfroid & Li
+    year: 2026
+    title: 'Decoding the noticing function of output: The roles of attention and awareness during
+      L2 grammar learning'
+    journal: Studies in Second Language Acquisition
+    note: Experimental research involving 79 participants.
+  - id: russell-2014
+    doi: 10.1111/flan.12077
+    authors: Russell
+    year: 2014
+    title: 'A Closer Look at the Output Hypothesis: The Effect of Pushed Output on Noticing and Inductive
+      Learning of the Spanish Future Tense'
+    journal: Foreign Language Annals
+    note: Examines the relationship between language production, noticing, and grammar learning.
+  - id: li-2010
+    doi: 10.1111/j.1467-9922.2010.00561.x
+    authors: Li
+    year: 2010
+    title: 'The Effectiveness of Corrective Feedback in SLA: A Meta-Analysis'
+    journal: Language Learning
+    note: Meta-analysis of 33 studies finding a medium overall effect.
+  - id: lyster-saito-2010
+    doi: 10.1017/S0272263109990520
+    authors: Lyster & Saito
+    year: 2010
+    title: 'Oral Feedback in Classroom SLA: A Meta-Analysis'
+    journal: Studies in Second Language Acquisition
+    note: Meta-analysis of 15 classroom-based studies.
+  - id: li-sun-2024
+    doi: 10.1111/flan.12726
+    authors: Li & Sun
+    year: 2024
+    title: 'Effects of different forms of explicit instruction on L2 development: A meta-analysis'
+    journal: Foreign Language Annals
+    note: Meta-analysis of 28 reports, 67 samples, and 3,754 participants.
+  - id: uchihara-karas-thomson-2025
+    doi: 10.1017/S0272263125100879
+    authors: Uchihara, Karas & Thomson
+    year: 2025
+    title: 'High variability phonetic training (HVPT): A meta-analysis of L2 perceptual training studies'
+    journal: Studies in Second Language Acquisition
+    note: Meta-analysis of 79 studies, finding medium-to-large improvements in speech perception.
+  - id: abdi-tabari-oral-2025
+    doi: 10.1016/j.system.2025.103868
+    authors: Abdi Tabari, Zhuang & Farahanynia
+    year: 2025
+    title: 'Task repetition and L2 oral performance: A meta-analysis'
+    journal: System
+    note: Examines effects on speaking complexity, accuracy, vocabulary, and fluency.
+  - id: abdi-tabari-written-2025
+    doi: 10.1016/j.jslw.2025.101255
+    authors: Abdi Tabari, Zhuang & Farahanynia
+    year: 2025
+    title: 'Task repetition and L2 written performance: A meta-analysis'
+    journal: Journal of Second Language Writing
+    note: Examines effects on writing performance.

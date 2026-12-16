@@ -1,58 +1,45 @@
-"""The app's long-lived objects, shared by the API server and the command line."""
+"""The long-lived objects that the API, the agents and the MCP server share."""
 
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from coach.config import Settings
 from coach.db.session import SessionFactory, open_database
-from coach.languages.install import InstallContext, Installer, refresh_grammar
+from coach.languages.install import Installer
 from coach.languages.pack import LanguagePack, load_packs
-from coach.llm.gateway import LLMGateway
-from coach.llm.registry import ProviderRegistry
-from coach.llm.secrets import SecretStore
+from coach.llm import Models
 from coach.rag.embed import Embedder, LocalEmbedder
+from coach.rag.index import create_search_tables
+from coach.services import knowledge
 
 
 @dataclass(frozen=True)
 class AppContext:
     sessions: SessionFactory
-    registry: ProviderRegistry
-    gateway: LLMGateway
+    models: Models
     embedder: Embedder
-    # Every language the app offers, whether or not it is installed.
+    # Every language the app offers, whether or not it's installed.
     packs: dict[str, LanguagePack]
-    installation: InstallContext
     installer: Installer
 
-    def describe(self, language: str) -> str:
-        """A language's name and code, like "Spanish (es)"."""
-        pack = self.packs.get(language)
-        return f"{pack.manifest.name} ({language})" if pack else language
 
-
-@asynccontextmanager
-async def open_context(
-    settings: Settings, secrets: SecretStore, embedder: Embedder | None = None
-) -> AsyncIterator[AppContext]:
+@contextmanager
+def open_context(
+    settings: Settings, embedder: Embedder | None = None, models: Models | None = None
+) -> Iterator[AppContext]:
+    """Tests pass their own embedder and models."""
     sessions = open_database(settings.data_dir / "coach.db")
-    registry = ProviderRegistry(settings, secrets)
     embedder = embedder or LocalEmbedder(settings.data_dir / "models")
-    installation = InstallContext(settings, sessions, embedder)
-    installer = Installer(installation)
     packs = load_packs(settings.languages_dir)
-    refresh_grammar(installation, packs.values())
+    installer = Installer(settings, sessions, embedder)
+    with sessions.begin() as session:
+        create_search_tables(session, embedder)
+        installed = knowledge.installed_languages(session)
+    # Picks up grammar notes that were edited since the last start.
+    for code in installed & packs.keys():
+        installer.index_grammar(packs[code])
     try:
-        yield AppContext(
-            sessions,
-            registry,
-            LLMGateway(registry, sessions),
-            embedder,
-            packs,
-            installation,
-            installer,
-        )
+        yield AppContext(sessions, models or Models(settings), embedder, packs, installer)
     finally:
-        installer.close()
-        await registry.close()
         sessions.kw["bind"].dispose()

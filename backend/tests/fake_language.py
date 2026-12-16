@@ -1,4 +1,4 @@
-"""A tiny made-up language, to prove that a new one needs a folder and no code."""
+"""A tiny made-up language. It proves that a new one needs a folder and no code."""
 
 import bz2
 import gzip
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from tests.fake_server import FakeServer, Reply
+from tests.fake_server import FakeServer
 
 FREQUENCIES = {
     "kato": 900,
@@ -60,7 +60,6 @@ Common mistake: forgetting the "j", as in "du kato". The right form is "du katoj
 class FakeEmbedder:
     """Puts texts that share words close together. Counts one token for each word."""
 
-    name = "fake"
     dimensions = 64
     max_tokens = 12
 
@@ -87,9 +86,8 @@ def write_pack(folder: Path, server: FakeServer, code: str = "eo") -> None:
         "translations": bz2.compress(b"11\teng\tThe cat is big.\n12\teng\tA cat is big.\n"),
     }
     for name, content in files.items():
-        server.on(f"/{name}", Reply(content, content_type="application/octet-stream"))
+        server.files[f"/{name}"] = content
     manifest = {
-        "code": code,
         "name": "Esperanto",
         "native_name": "Esperanto",
         "vocabulary_size": 4,

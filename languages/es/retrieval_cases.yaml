@@ -1,9 +1,8 @@
 # Questions about Spanish, and the documents that answer them.
-# Keys are grammar/<file name> or vocabulary/<word>-<type>. Any one of them counts as found.
+# Keys are grammar/<file name>. Any one of them counts as found.
 
 # Seen while building the search.
 development:
-  # Grammar, in a learner's words
   - {ask: "when do I say soy and when estoy", find: [grammar/ser-estar]}
   - {ask: "two verbs for to be", find: [grammar/ser-estar]}
   - {ask: "how to say I'm hungry", find: [grammar/tener-expressions]}
@@ -40,12 +39,6 @@ development:
   - {ask: "I want him to call me", find: [grammar/present-subjunctive]}
   - {ask: "if I won the lottery I would buy a house", find: [grammar/if-clauses]}
 
-  # Vocabulary
-  - {ask: "word for rain", find: [vocabulary/lluvia-noun]}
-  - {ask: "how do you say airport", find: [vocabulary/aeropuerto-noun]}
-  - {ask: "zapato", find: [vocabulary/zapato-noun]}
-  - {ask: "a verb that means to dream", find: [vocabulary/soñar-verb]}
-  - {ask: "queso", find: [vocabulary/queso-noun]}
 
 # Written afterwards. Don't tune the search on these.
 held_out:
@@ -68,4 +61,3 @@ held_out:
   - {ask: "when you get home, call me", find: [grammar/subjunctive-time]}
   - {ask: "people say that, one does this", find: [grammar/impersonal-se]}
   - {ask: "the man who lives next door", find: [grammar/relative-pronouns]}
-  - {ask: "a word for shoe", find: [vocabulary/zapato-noun]}

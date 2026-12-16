@@ -1,18 +1,11 @@
-"""A record of what happened while an exercise was made or graded."""
+"""A record of what the agents did, shown as "How this was made"."""
 
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from typing import Any
-
-from sqlalchemy.orm import Session
-
-from coach.db.models import AgentStep
-
-# Long results are cut in the record. The agents still get them in full.
-MAX_TEXT = 600
 
 
 class Action(StrEnum):
@@ -26,6 +19,7 @@ class Action(StrEnum):
 
 @dataclass
 class Step:
+    # The agent, or "code".
     agent: str
     action: Action
     summary: str
@@ -38,13 +32,13 @@ class Trace:
     steps: list[Step] = field(default_factory=list)
 
     def add(self, agent: str, action: Action, summary: str, **detail: Any) -> Step:
-        step = Step(agent, action, summary, {key: _shorten(value) for key, value in detail.items()})
+        step = Step(agent, action, summary, detail)
         self.steps.append(step)
         return step
 
     @contextmanager
     def timed(self, agent: str, action: Action, summary: str, **detail: Any) -> Iterator[Step]:
-        """Shows up while the work is still going on, then gets its duration."""
+        """The step is visible while the work goes on, and gets its duration at the end."""
         step = self.add(agent, action, summary, **detail)
         started = time.perf_counter()
         try:
@@ -52,9 +46,5 @@ class Trace:
         finally:
             step.duration_ms = round((time.perf_counter() - started) * 1000)
 
-    def save(self, session: Session, exercise_id: int) -> None:
-        session.add_all(AgentStep(exercise_id=exercise_id, **vars(step)) for step in self.steps)
-
-
-def _shorten(value: Any) -> Any:
-    return value[:MAX_TEXT] + "…" if isinstance(value, str) and len(value) > MAX_TEXT else value
+    def to_json(self) -> list[dict[str, Any]]:
+        return [asdict(step) for step in self.steps]

@@ -1,14 +1,12 @@
-"""Searching the knowledge base and showing the research behind it."""
+"""Searching the knowledge base."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict
 
-from coach.api.dependencies import Context
-from coach.db.models import Technique
-from coach.rag.index import KNOWLEDGE, Collection
-from coach.rag.search import SearchMode, search
+from coach.api.context import Context
+from coach.rag.search import search
 from coach.services import knowledge
 
 router = APIRouter(tags=["knowledge"])
@@ -23,70 +21,33 @@ class SourceOut(BaseModel):
     title: str
     journal: str
     url: str
-    note: str
-
-
-class TechniqueOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    number: int
-    key: str
-    name: str
-    what: str
-    why: str
-    sources: list[SourceOut]
 
 
 class PassageOut(BaseModel):
-    collection: Collection
-    language: str
     key: str
     title: str
     text: str
-    matched_text: str
-    score: float
     sources: list[SourceOut]
-
-
-@router.get("/techniques", response_model=list[TechniqueOut])
-def list_techniques(context: Context) -> list[Technique]:
-    with context.sessions() as session:
-        return knowledge.list_techniques(session)
 
 
 @router.get("/knowledge/search")
 def search_knowledge(
     context: Context,
-    q: Annotated[str, Query(min_length=1, max_length=500)],
-    language: Annotated[list[str], Query()] = [],  # noqa: B006
-    collection: Annotated[list[Collection] | None, Query()] = None,
-    mode: SearchMode = SearchMode.HYBRID,
-    limit: Annotated[int, Query(ge=1, le=20)] = 5,
+    question: Annotated[str, Query(min_length=1, max_length=500)],
+    language: str,
+    limit: Annotated[int, Query(ge=1, le=20)] = 3,
 ) -> list[PassageOut]:
     with context.sessions() as session:
-        passages = search(
-            session,
-            context.embedder,
-            q,
-            languages=language,
-            collections=collection or KNOWLEDGE,
-            limit=limit,
-            mode=mode,
-        )
-        sources = knowledge.sources_for(session, passages)
+        found = search(session, context.embedder, question, language=language, limit=limit)
         return [
             PassageOut(
-                collection=Collection(passage.document.collection),
-                language=passage.document.language,
-                key=passage.document.key,
-                title=passage.document.title,
-                text=passage.document.text,
-                matched_text=passage.matched_text,
-                score=passage.score,
+                key=document.key,
+                title=document.title,
+                text=document.text,
                 sources=[
                     SourceOut.model_validate(source)
-                    for source in sources.get(passage.document.id, [])
+                    for source in knowledge.sources_of(session, document)
                 ],
             )
-            for passage in passages
+            for document in found
         ]

@@ -1,56 +1,39 @@
-"""Fetching files over the internet, with progress and without leaving half-finished files."""
+"""Fetching files and paper summaries over the internet."""
 
 import re
-from collections.abc import Callable
 from pathlib import Path
 
 import httpx2
 
-TIMEOUT = httpx2.Timeout(60, connect=30)
+TIMEOUT = httpx2.Timeout(60)
 
 
 class DownloadError(Exception):
-    """A file couldn't be fetched. The message is safe to show to the user."""
+    """A file couldn't be fetched. The message can be shown to the user."""
 
 
-def download(url: str, target: Path, on_bytes: Callable[[int], None]) -> None:
-    """Save a file. `on_bytes` gets the size of each new piece, and may raise to stop early."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + ".part")
+def download(url: str, target: Path) -> None:
+    # Some of these files are archives. "identity" keeps them from being unpacked on the way.
+    headers = {"Accept-Encoding": "identity"}
     try:
-        with (
-            httpx2.stream(
-                "GET",
-                url,
-                timeout=TIMEOUT,
-                follow_redirects=True,
-                headers={"Accept-Encoding": "identity"},  # save exactly the file that is offered
-            ) as response,
-            partial.open("wb") as file,
-        ):
+        with httpx2.stream(
+            "GET", url, headers=headers, timeout=TIMEOUT, follow_redirects=True
+        ) as response:
             response.raise_for_status()
-            for piece in response.iter_raw():
-                file.write(piece)
-                on_bytes(len(piece))
-        expected = response.headers.get("content-length")
-        if expected and partial.stat().st_size != int(expected):
-            raise DownloadError(f"The download from {httpx2.URL(url).host} was cut short.")
-        partial.replace(target)
+            with target.open("wb") as file:
+                for piece in response.iter_raw():
+                    file.write(piece)
     except httpx2.HTTPError as error:
-        raise DownloadError(
-            f"Couldn't download from {httpx2.URL(url).host}. Check your connection and try again."
-        ) from error
-    finally:
-        partial.unlink(missing_ok=True)
+        raise DownloadError(f"Couldn't download {url}. Check your connection.") from error
 
 
-def fetch_abstract(doi: str, crossref_url: str) -> str | None:
-    """A paper's summary from Crossref, or None if it has none or can't be reached."""
+def fetch_abstract(doi: str, crossref_url: str) -> str:
+    """A paper's summary, or nothing if Crossref doesn't have it."""
     try:
         response = httpx2.get(f"{crossref_url}{doi}", timeout=TIMEOUT, follow_redirects=True)
         response.raise_for_status()
-        raw = response.json()["message"].get("abstract") or ""
+        abstract = response.json()["message"].get("abstract", "")
     except (httpx2.HTTPError, ValueError, KeyError):
-        return None
-    text = re.sub(r"<jats:title>.*?</jats:title>", " ", raw, flags=re.DOTALL)
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip() or None
+        return ""
+    without_title = re.sub(r"<jats:title>.*?</jats:title>", " ", abstract, flags=re.DOTALL)
+    return " ".join(re.sub(r"<[^>]+>", " ", without_title).split())

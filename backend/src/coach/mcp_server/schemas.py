@@ -1,31 +1,30 @@
-"""What the tools return. Field descriptions are part of what a model reads."""
+"""What the tools take and return. Models read the field descriptions."""
 
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from coach.db.models import Attempt, Lexeme, Source
-from coach.rag.index import Collection
+from coach.db.models import Lexeme, Source
 
-type Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
+Level = Literal["A1", "A2", "B1", "B2"]
+Recall = Literal["again", "hard", "good", "easy"]
+CollectionName = Literal["techniques", "research", "grammar"]
 
 
 class WeakSpot(BaseModel):
     key: str
     title: str
     level: str
-    mastery: float = Field(description="0 to 1. Below 0.6 after several tries counts as weak")
+    mastery: float = Field(description="0 to 1")
 
 
 class Profile(BaseModel):
     name: str
-    language: str
-    level: str | None = Field(description="Estimated CEFR level, or null before the assessment")
+    level: str = Field(description="CEFR level")
     words_learning: int
-    words_known: int
     words_due: int = Field(description="Words to review now")
-    weak_grammar: list[WeakSpot]
+    weak_grammar: list[WeakSpot] = Field(description="Weakest first")
 
 
 class Word(BaseModel):
@@ -33,7 +32,7 @@ class Word(BaseModel):
     word: str
     type: str
     meaning: str
-    level: str | None
+    level: str
 
     @classmethod
     def of(cls, lexeme: Lexeme) -> "Word":
@@ -42,12 +41,12 @@ class Word(BaseModel):
             word=lexeme.lemma,
             type=lexeme.pos,
             meaning=lexeme.gloss,
-            level=lexeme.cefr_level,
+            level=lexeme.level,
         )
 
 
 class PracticeWords(BaseModel):
-    due: list[Word] = Field(description="Already being learned and due now, most overdue first")
+    due: list[Word] = Field(description="Being learned and due now, most overdue first")
     new: list[Word] = Field(description="Not met yet. Fills the list when few words are due")
 
 
@@ -77,7 +76,7 @@ class Citation(BaseModel):
 
 
 class Passage(BaseModel):
-    collection: Collection
+    collection: CollectionName
     key: str
     title: str
     level: str | None = Field(description="CEFR level. Only grammar notes have one")
@@ -86,43 +85,18 @@ class Passage(BaseModel):
 
 
 class Mistake(BaseModel):
-    category: str = Field(max_length=50, description="Such as grammar, vocabulary or spelling")
+    category: str = Field(description="Such as grammar, vocabulary or spelling")
     learner_text: str
     correction: str
     explanation: str = ""
-    grammar_key: str | None = Field(None, description="The grammar topic it belongs to, if any")
 
 
-class PastAnswer(BaseModel):
+class PastExercise(BaseModel):
     exercise: str
     focus: str = Field(description="The grammar topic or theme it was about")
     score: float
-    feedback: str
     answered_at: datetime
     mistakes: list[Mistake]
-
-    @classmethod
-    def of(cls, attempt: Attempt, grammar_keys: dict[int, str]) -> "PastAnswer":
-        return cls(
-            exercise=attempt.exercise.type,
-            focus=attempt.exercise.content.get("focus", ""),
-            score=attempt.score,
-            feedback=attempt.feedback,
-            answered_at=attempt.created_at,
-            mistakes=[
-                Mistake(
-                    category=mistake.category,
-                    learner_text=mistake.learner_text,
-                    correction=mistake.correction,
-                    explanation=mistake.explanation,
-                    grammar_key=grammar_keys.get(mistake.grammar_point_id or 0),
-                )
-                for mistake in attempt.mistakes
-            ],
-        )
-
-
-type Recall = Literal["again", "hard", "good", "easy"]
 
 
 class WordResult(BaseModel):
@@ -130,15 +104,5 @@ class WordResult(BaseModel):
     recall: Recall = Field(description="again means forgotten; the others mean remembered")
 
 
-class GrammarResult(BaseModel):
-    grammar_key: str
-    score: float = Field(ge=0, le=1)
-
-
 class Recorded(BaseModel):
     saved: Literal[True] = True
-
-
-class Reviewed(BaseModel):
-    word: str
-    next_review: datetime

@@ -26,7 +26,7 @@ export default defineConfig({
   webServer: copies.flatMap(({ api, web, env }): Server[] => [
     {
       command: 'uv run --project ../backend --directory ../backend python -m tests.e2e_server',
-      url: `http://127.0.0.1:${api}/api/health`,
+      url: `http://127.0.0.1:${api}/api/languages`,
       env: { ...env, E2E_PORT: String(api) },
       timeout: 60_000,
     },

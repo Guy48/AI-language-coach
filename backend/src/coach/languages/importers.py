@@ -5,7 +5,7 @@ import gzip
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -44,8 +44,6 @@ SENTENCES_PER_WORD = 6
 # The most common 500 words are roughly A1, and so on. This is an estimate, not an official list.
 LEVELS = ((500, "A1"), (1000, "A2"), (2000, "B1"), (4000, "B2"))
 
-type Check = Callable[[], None]
-
 
 @dataclass
 class Word:
@@ -56,7 +54,7 @@ class Word:
     rank: int = 0
 
     @property
-    def cefr_level(self) -> str:
+    def level(self) -> str:
         return next((level for limit, level in LEVELS if self.rank <= limit), "C1")
 
 
@@ -82,11 +80,9 @@ def read_frequencies(path: Path) -> dict[str, int]:
     return frequencies
 
 
-def build_vocabulary(
-    dictionary: Path, frequencies: dict[str, int], size: int, check: Check = lambda: None
-) -> list[Word]:
+def build_vocabulary(dictionary: Path, frequencies: dict[str, int], size: int) -> list[Word]:
     """Choose the most common dictionary words, counting every form of a word together."""
-    entries, form_of = _read_dictionary(dictionary, frequencies, check)
+    entries, form_of = _read_dictionary(dictionary, frequencies)
     best = {lemma: _usual_word(words, frequencies) for lemma, words in entries.items()}
 
     scores: Counter[str] = Counter()
@@ -129,16 +125,14 @@ def _usual_word(words: list[Word], frequencies: dict[str, int]) -> Word:
 
 
 def _read_dictionary(
-    path: Path, frequencies: dict[str, int], check: Check
+    path: Path, frequencies: dict[str, int]
 ) -> tuple[dict[str, list[Word]], dict[str, set[str]]]:
     """Keep only what matters for common words, since the whole file wouldn't fit in memory."""
     entries: defaultdict[str, list[Word]] = defaultdict(list)
     form_of: defaultdict[str, set[str]] = defaultdict(set)
     seen, unsuitable = set(), set()
     with gzip.open(path, "rt", encoding="utf-8") as lines:
-        for number, line in enumerate(lines):
-            if number % 5000 == 0:
-                check()
+        for line in lines:
             entry = json.loads(line)
             word = entry.get("word", "")
             if word not in frequencies or entry.get("pos") not in POS:
@@ -181,11 +175,7 @@ def _shorten(gloss: str) -> str:
 
 
 def choose_sentences(
-    sentences: Path,
-    links: Path,
-    translations: Path,
-    vocabulary: list[Word],
-    check: Check = lambda: None,
+    sentences: Path, links: Path, translations: Path, vocabulary: list[Word]
 ) -> list[ExampleSentence]:
     """Pick short sentences made only of vocabulary words, easiest first.
 
@@ -198,9 +188,7 @@ def choose_sentences(
             by_form[form].add(index)
 
     candidates = []
-    for number, (id, _, text) in enumerate(_rows(sentences, 3)):
-        if number % 20_000 == 0:
-            check()
+    for id, _, text in _rows(sentences, 3):
         tokens = tokenize(text)
         if len(tokens) in SENTENCE_LENGTH and all(token in by_form for token in tokens):
             hardest = max(min(by_form[token]) for token in tokens)
@@ -214,9 +202,7 @@ def choose_sentences(
         if int(id) in wanted:
             link_of.setdefault(int(id), int(translation_id))
     needed, english = set(link_of.values()), {}
-    for number, (id, _, text) in enumerate(_rows(translations, 3)):
-        if number % 100_000 == 0:
-            check()
+    for id, _, text in _rows(translations, 3):
         if int(id) in needed:
             english[int(id)] = text
 

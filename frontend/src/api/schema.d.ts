@@ -22,7 +22,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/learners/{learner_id}/languages": {
+    "/api/learners/{learner_id}/languages/{language}": {
         parameters: {
             query?: never;
             header?: never;
@@ -30,9 +30,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /** Add Language */
-        post: operations["add_language_api_learners__learner_id__languages_post"];
+        /**
+         * Set Level
+         * @description Change the level in a language, or start learning it.
+         */
+        put: operations["set_level_api_learners__learner_id__languages__language__put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -67,26 +70,9 @@ export interface paths {
         put?: never;
         /**
          * Install Language
-         * @description Start downloading. Ask for the language list again to follow the progress.
+         * @description Start downloading. The language list shows the progress.
          */
         post: operations["install_language_api_languages__code__install_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/techniques": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Techniques */
-        get: operations["list_techniques_api_techniques_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -138,7 +124,7 @@ export interface paths {
         put?: never;
         /**
          * Make
-         * @description Start making an exercise. Ask for the run again to follow the progress.
+         * @description Start making an exercise. Ask for the run to follow the progress.
          */
         post: operations["make_api_learners__learner_id__exercises_post"];
         delete?: never;
@@ -147,35 +133,20 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/learners/{learner_id}/runs/{run_id}": {
+    "/api/learners/{learner_id}/run": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Run */
-        get: operations["get_run_api_learners__learner_id__runs__run_id__get"];
+        /**
+         * Get Run
+         * @description The exercise that is being made, or was made last.
+         */
+        get: operations["get_run_api_learners__learner_id__run_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/learners/{learner_id}/exercises/{exercise_id}/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Chat */
-        get: operations["get_chat_api_learners__learner_id__exercises__exercise_id__chat_get"];
-        put?: never;
-        /** Say */
-        post: operations["say_api_learners__learner_id__exercises__exercise_id__chat_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -191,189 +162,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Answer
-         * @description Grade the answers. For a conversation, finish it and get feedback.
-         */
+        /** Answer */
         post: operations["answer_api_learners__learner_id__exercises__exercise_id__answers_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/learners/{learner_id}/languages/{language}/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Test
-         * @description Make a starting test. Every test is different.
-         */
-        get: operations["get_test_api_learners__learner_id__languages__language__test_get"];
-        put?: never;
-        /** Score Test */
-        post: operations["score_test_api_learners__learner_id__languages__language__test_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/learners/{learner_id}/languages/{language}/progress": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Progress */
-        get: operations["get_progress_api_learners__learner_id__languages__language__progress_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Providers */
-        get: operations["list_providers_api_providers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/providers/{provider_id}/key": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Save Key */
-        put: operations["save_key_api_providers__provider_id__key_put"];
-        post?: never;
-        /** Delete Key */
-        delete: operations["delete_key_api_providers__provider_id__key_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/providers/{provider_id}/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Models */
-        get: operations["list_models_api_providers__provider_id__models_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/models/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check
-         * @description Send one small request to the model. Cloud models charge for it.
-         */
-        post: operations["check_api_models_check_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Model Settings */
-        get: operations["get_model_settings_api_settings_models_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/models/local-only": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set Local Only */
-        put: operations["set_local_only_api_settings_models_local_only_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/models/agents/{agent}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set Agent Model */
-        put: operations["set_agent_model_api_settings_models_agents__agent__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health */
-        get: operations["health_api_health_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -389,59 +179,11 @@ export interface components {
          * @enum {string}
          */
         Action: "model" | "tool" | "decision" | "check" | "backup";
-        /** AgentOut */
-        AgentOut: {
-            /** Provider */
-            provider: string;
-            /** Model */
-            model: string;
-            effort?: components["schemas"]["Effort"] | null;
-            /** Problem */
-            problem: ("needs_key" | "blocked_by_local_only") | null;
-        };
-        /**
-         * AgentRole
-         * @enum {string}
-         */
-        AgentRole: "learning" | "retrieval" | "generation" | "evaluation";
         /** AnswersIn */
         AnswersIn: {
-            /**
-             * Answers
-             * @default []
-             */
+            /** Answers */
             answers: string[];
         };
-        /** ChatOut */
-        ChatOut: {
-            /** Turns */
-            turns: components["schemas"]["Turn"][];
-            /** Turns Left */
-            turns_left: number;
-        };
-        /** CheckOut */
-        CheckOut: {
-            card: components["schemas"]["WordCard"];
-            /** Served Model */
-            served_model: string;
-            /** Attempts */
-            attempts: number;
-            /** Latency Ms */
-            latency_ms: number;
-        };
-        /** ChoiceIn */
-        ChoiceIn: {
-            /** Provider */
-            provider: string;
-            /** Model */
-            model: string;
-            effort?: components["schemas"]["Effort"] | null;
-        };
-        /**
-         * Collection
-         * @enum {string}
-         */
-        Collection: "techniques" | "research" | "grammar" | "vocabulary";
         /** ConsentIn */
         ConsentIn: {
             /**
@@ -450,23 +192,19 @@ export interface components {
              */
             agreed: true;
         };
-        /** DayOut */
-        DayOut: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /** Exercises */
-            exercises: number;
-        };
-        /** DownloadOut */
-        DownloadOut: {
+        /**
+         * Download
+         * @description One file to fetch, with what the user needs to know before agreeing to it.
+         */
+        Download: {
             /** Title */
             title: string;
             /** Purpose */
             purpose: string;
-            /** Url */
+            /**
+             * Url
+             * Format: uri
+             */
             url: string;
             /** Size Mb */
             size_mb: number;
@@ -474,19 +212,11 @@ export interface components {
             source: string;
             /** Licence */
             licence: string;
-            /** Licence Url */
+            /**
+             * Licence Url
+             * Format: uri
+             */
             licence_url: string;
-        };
-        /** @enum {string} */
-        Effort: "low" | "medium" | "high";
-        /** EstimateOut */
-        EstimateOut: {
-            /** Level */
-            level: string;
-            /** Lowest */
-            lowest: string;
-            /** Highest */
-            highest: string;
         };
         /** ExerciseOut */
         ExerciseOut: {
@@ -515,99 +245,27 @@ export interface components {
             name: string;
             /** Summary */
             summary: string;
-            style: components["schemas"]["Style"];
             /** Uses Agents */
             uses_agents: boolean;
-            /** Needs Model */
-            needs_model: boolean;
             /** Techniques */
             techniques: components["schemas"]["TechniqueOut"][];
-        };
-        /**
-         * Fix
-         * @description One mistake in a longer text.
-         */
-        Fix: {
-            /**
-             * Learner Text
-             * @description The wrong words, copied exactly
-             */
-            learner_text: string;
-            /**
-             * Correction
-             * @description What those words should be
-             */
-            correction: string;
-            /**
-             * Explanation
-             * @description One short English sentence that explains the rule
-             */
-            explanation: string;
-            /**
-             * Category
-             * @description grammar, vocabulary or spelling
-             */
-            category: string;
-        };
-        /** GrammarOut */
-        GrammarOut: {
-            /** Key */
-            key: string;
-            /** Title */
-            title: string;
-            /** Level */
-            level: string;
-            /** Mastery */
-            mastery: number;
-            /** Attempts */
-            attempts: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** Health */
-        Health: {
-            /**
-             * Status
-             * @constant
-             */
-            status: "ok";
-            /** Version */
-            version: string;
-        };
         /** InstallOut */
         InstallOut: {
             state: components["schemas"]["InstallState"];
             /** Step */
             step: string;
-            /** Fraction */
-            fraction: number;
         };
         /**
          * InstallState
          * @enum {string}
          */
         InstallState: "running" | "done" | "failed";
-        /** KeyIn */
-        KeyIn: {
-            /**
-             * Key
-             * Format: password
-             */
-            key: string;
-        };
-        /**
-         * KeySource
-         * @enum {string}
-         */
-        KeySource: "environment" | "stored" | "sign_in" | "not_needed" | "missing";
-        /** LanguageIn */
-        LanguageIn: {
-            /** Language */
-            language: string;
-        };
         /** LanguageOut */
         LanguageOut: {
             /** Code */
@@ -619,7 +277,7 @@ export interface components {
             /** Installed */
             installed: boolean;
             /** Downloads */
-            downloads: components["schemas"]["DownloadOut"][];
+            downloads: components["schemas"]["Download"][];
             installation: components["schemas"]["InstallOut"] | null;
         };
         /** LearnerIn */
@@ -628,13 +286,13 @@ export interface components {
             name: string;
             /** Languages */
             languages: string[];
+            level: components["schemas"]["Level"];
         };
         /** LearnerLanguageOut */
         LearnerLanguageOut: {
             /** Language */
             language: string;
-            /** Cefr Level */
-            cefr_level: string | null;
+            level: components["schemas"]["Level"];
         };
         /** LearnerOut */
         LearnerOut: {
@@ -645,10 +303,11 @@ export interface components {
             /** Languages */
             languages: components["schemas"]["LearnerLanguageOut"][];
         };
-        /** LocalOnlyIn */
-        LocalOnlyIn: {
-            /** Enabled */
-            enabled: boolean;
+        /** @enum {string} */
+        Level: "A1" | "A2" | "B1" | "B2";
+        /** LevelIn */
+        LevelIn: {
+            level: components["schemas"]["Level"];
         };
         /** MakeIn */
         MakeIn: {
@@ -657,131 +316,40 @@ export interface components {
             /** Type */
             type: string;
         };
-        /** ModelOut */
-        ModelOut: {
-            /** Name */
-            name: string;
-            /** Local */
-            local: boolean;
-        };
-        /** ModelSettingsOut */
-        ModelSettingsOut: {
-            /** Local Only */
-            local_only: boolean;
-            /** Agents */
-            agents: {
-                [key: string]: components["schemas"]["AgentOut"];
-            };
-        };
         /** PassageOut */
         PassageOut: {
-            collection: components["schemas"]["Collection"];
-            /** Language */
-            language: string;
             /** Key */
             key: string;
             /** Title */
             title: string;
             /** Text */
             text: string;
-            /** Matched Text */
-            matched_text: string;
-            /** Score */
-            score: number;
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
         };
-        /** ProgressOut */
-        ProgressOut: {
-            /** Level */
-            level: string | null;
-            words: components["schemas"]["WordCounts"];
-            /** Grammar */
-            grammar: components["schemas"]["GrammarOut"][];
-            /** Recent */
-            recent: components["schemas"]["RecentOut"][];
-            /** Activity */
-            activity: components["schemas"]["DayOut"][];
-            suggestion: components["schemas"]["SuggestionOut"];
-        };
-        /** ProviderOut */
-        ProviderOut: {
-            /** Id */
-            id: string;
-            /** Label */
-            label: string;
-            /** Cloud */
-            cloud: boolean;
-            key: components["schemas"]["KeySource"];
-            /** Default Model */
-            default_model: string | null;
-        };
-        /** QuestionOut */
-        QuestionOut: {
-            /** Key */
-            key: string;
-            /** Options */
-            options: string[];
-            /** Meaning */
-            meaning: string;
-        };
         /** @enum {string} */
         Recall: "again" | "hard" | "good" | "easy";
-        /** RecentOut */
-        RecentOut: {
-            /** Exercise */
-            exercise: string;
-            /** Focus */
-            focus: string;
-            /** Score */
-            score: number;
-            /** Mistakes */
-            mistakes: number;
-            /**
-             * Answered At
-             * Format: date-time
-             */
-            answered_at: string;
-        };
         /** ResultOut */
         ResultOut: {
             /** Verdicts */
             verdicts: components["schemas"]["Verdict"][];
-            /** Score */
-            score: number | null;
-            /** Attempts Left */
-            attempts_left: number;
-            /** Earlier Mistakes */
-            earlier_mistakes: number[];
             /** Steps */
             steps: components["schemas"]["StepOut"][];
         };
         /** RunOut */
         RunOut: {
-            /** Id */
-            id: string;
             state: components["schemas"]["RunState"];
             /** Steps */
             steps: components["schemas"]["StepOut"][];
             exercise: components["schemas"]["ExerciseOut"] | null;
             /** Error */
-            error: string | null;
+            error: string;
         };
         /**
          * RunState
          * @enum {string}
          */
         RunState: "running" | "done" | "failed";
-        /** SayIn */
-        SayIn: {
-            /** Text */
-            text: string;
-        };
-        /**
-         * SearchMode
-         * @enum {string}
-         */
-        SearchMode: "vector" | "keyword" | "hybrid";
         /** SourceOut */
         SourceOut: {
             /** Id */
@@ -796,8 +364,6 @@ export interface components {
             journal: string;
             /** Url */
             url: string;
-            /** Note */
-            note: string;
         };
         /** StepOut */
         StepOut: {
@@ -814,19 +380,6 @@ export interface components {
             duration_ms: number;
         };
         /**
-         * Style
-         * @description How the learner answers, which decides how it is shown and graded.
-         * @enum {string}
-         */
-        Style: "questions" | "writing" | "conversation";
-        /** SuggestionOut */
-        SuggestionOut: {
-            /** Type */
-            type: string;
-            /** Reason */
-            reason: string;
-        };
-        /**
          * TaskOut
          * @description Leaves out the answers, which stay on the server until the learner has tried.
          */
@@ -838,46 +391,14 @@ export interface components {
         };
         /** TechniqueOut */
         TechniqueOut: {
-            /** Number */
-            number: number;
             /** Key */
             key: string;
             /** Name */
             name: string;
-            /** What */
-            what: string;
             /** Why */
             why: string;
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
-        };
-        /** TestIn */
-        TestIn: {
-            /** Words */
-            words: {
-                [key: string]: boolean;
-            };
-            /** Choices */
-            choices: {
-                [key: string]: string | null;
-            };
-        };
-        /** TestOut */
-        TestOut: {
-            /** Words */
-            words: string[];
-            /** Questions */
-            questions: components["schemas"]["QuestionOut"][];
-        };
-        /** Turn */
-        Turn: {
-            /**
-             * Speaker
-             * @enum {string}
-             */
-            speaker: "learner" | "partner";
-            /** Text */
-            text: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -894,7 +415,7 @@ export interface components {
         };
         /**
          * Verdict
-         * @description The result of one task. For a longer text or a conversation, the result of all of it.
+         * @description The result of one task.
          */
         Verdict: {
             /** Correct */
@@ -912,43 +433,6 @@ export interface components {
              */
             category: string;
             recall?: components["schemas"]["Recall"] | null;
-            /**
-             * Fixes
-             * @default []
-             */
-            fixes: components["schemas"]["Fix"][];
-            /**
-             * Goals Reached
-             * @default []
-             */
-            goals_reached: number[];
-        };
-        /** WordCard */
-        WordCard: {
-            /**
-             * Spanish
-             * @description The Spanish noun, without an article
-             */
-            spanish: string;
-            /**
-             * Gender
-             * @enum {string}
-             */
-            gender: "masculine" | "feminine";
-            /**
-             * Example
-             * @description A short Spanish sentence that uses the noun
-             */
-            example: string;
-        };
-        /** WordCounts */
-        WordCounts: {
-            /** Learning */
-            learning: number;
-            /** Known */
-            known: number;
-            /** Due */
-            due: number;
         };
     };
     responses: never;
@@ -1012,18 +496,19 @@ export interface operations {
             };
         };
     };
-    add_language_api_learners__learner_id__languages_post: {
+    set_level_api_learners__learner_id__languages__language__put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 learner_id: number;
+                language: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LanguageIn"];
+                "application/json": components["schemas"]["LevelIn"];
             };
         };
         responses: {
@@ -1088,7 +573,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LanguageOut"];
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -1102,33 +587,11 @@ export interface operations {
             };
         };
     };
-    list_techniques_api_techniques_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TechniqueOut"][];
-                };
-            };
-        };
-    };
     search_knowledge_api_knowledge_search_get: {
         parameters: {
             query: {
-                q: string;
-                language?: string[];
-                collection?: components["schemas"]["Collection"][] | null;
-                mode?: components["schemas"]["SearchMode"];
+                question: string;
+                language: string;
                 limit?: number;
             };
             header?: never;
@@ -1198,7 +661,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunOut"];
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -1212,13 +675,12 @@ export interface operations {
             };
         };
     };
-    get_run_api_learners__learner_id__runs__run_id__get: {
+    get_run_api_learners__learner_id__run_get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 learner_id: number;
-                run_id: string;
             };
             cookie?: never;
         };
@@ -1231,74 +693,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_chat_api_learners__learner_id__exercises__exercise_id__chat_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                learner_id: number;
-                exercise_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    say_api_learners__learner_id__exercises__exercise_id__chat_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                learner_id: number;
-                exercise_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SayIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatOut"];
                 };
             };
             /** @description Validation Error */
@@ -1344,360 +738,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_test_api_learners__learner_id__languages__language__test_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                learner_id: number;
-                language: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TestOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    score_test_api_learners__learner_id__languages__language__test_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                learner_id: number;
-                language: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TestIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EstimateOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_progress_api_learners__learner_id__languages__language__progress_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                learner_id: number;
-                language: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProgressOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_providers_api_providers_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProviderOut"][];
-                };
-            };
-        };
-    };
-    save_key_api_providers__provider_id__key_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["KeyIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_key_api_providers__provider_id__key_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_models_api_providers__provider_id__models_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                provider_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_api_models_check_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChoiceIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_model_settings_api_settings_models_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelSettingsOut"];
-                };
-            };
-        };
-    };
-    set_local_only_api_settings_models_local_only_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LocalOnlyIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelSettingsOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_agent_model_api_settings_models_agents__agent__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent: components["schemas"]["AgentRole"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChoiceIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ModelSettingsOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    health_api_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Health"];
                 };
             };
         };

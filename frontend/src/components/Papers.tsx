@@ -1,8 +1,7 @@
-import type { Passage } from '../api/queries'
+import type { Source } from '../api/queries'
 
 /** Links to the research papers behind something. */
-export function Papers({ sources }: { sources: Passage['sources'] }) {
-  if (sources.length === 0) return null
+export function Papers({ sources }: { sources: Source[] }) {
   return (
     <ul className="text-soft">
       {sources.map((source) => (

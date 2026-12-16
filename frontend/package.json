@@ -7,8 +7,6 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint --deny-warnings",
-    "preview": "vite preview",
-    "test": "vitest run",
     "typecheck": "tsc -b",
     "api:types": "uv run --project ../backend coach openapi > openapi.json && npx --yes -p openapi-typescript@7.13.0 -p typescript@5 openapi-typescript openapi.json -o src/api/schema.d.ts",
     "e2e": "npm run build && playwright test"
@@ -23,17 +21,13 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@testing-library/jest-dom": "^8.0.0",
-    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "jsdom": "^31.3.0",
     "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.3"
   }
 }

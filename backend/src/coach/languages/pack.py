@@ -1,95 +1,60 @@
-"""Reads what a language needs from its folder."""
+"""Reads what a language needs from its folder in languages/."""
 
 from dataclasses import dataclass
-from functools import cached_property
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, HttpUrl
 
 from coach.services.errors import NotFoundError
 
 
 class Download(BaseModel):
-    """One file to fetch, with everything the user needs to know before agreeing to it."""
-
-    model_config = ConfigDict(extra="forbid")
+    """One file to fetch, with what the user needs to know before agreeing to it."""
 
     title: str
     purpose: str
     url: HttpUrl
-    size_mb: float = Field(gt=0)
+    size_mb: float
     source: str
     licence: str
     licence_url: HttpUrl
 
 
-class Downloads(BaseModel):
-    """The files every language needs. All languages use the same formats."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    # FrequencyWords: "word count" on each line, most common first.
-    frequency: Download
-    # Wiktionary extracted by Kaikki: one gzipped JSON object on each line.
-    dictionary: Download
-    # Tatoeba: bzipped "id, language, text" lines.
-    sentences: Download
-    # Tatoeba: the same, in English.
-    translations: Download
-    # Tatoeba: bzipped "sentence id, translation id" lines.
-    translation_links: Download
-
-    def by_name(self) -> dict[str, Download]:
-        return {name: getattr(self, name) for name in type(self).model_fields}
-
-
-class Manifest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    code: str = Field(pattern=r"^[a-z]{2,3}$")
-    name: str
-    native_name: str
-    vocabulary_size: int = Field(gt=0)
-    downloads: Downloads
-
-
 class GrammarNote(BaseModel):
     key: str
     title: str
-    level: str = Field(pattern=r"^[ABC][12]$")
+    level: str
     text: str
 
 
 @dataclass(frozen=True)
 class LanguagePack:
-    folder: Path
-    manifest: Manifest
-
-    @property
-    def code(self) -> str:
-        return self.manifest.code
-
-    @cached_property
-    def grammar(self) -> list[GrammarNote]:
-        return [_read_note(path) for path in sorted((self.folder / "grammar").glob("*.md"))]
+    code: str
+    name: str
+    native_name: str
+    vocabulary_size: int
+    # frequency, dictionary, sentences, translations and translation_links.
+    downloads: dict[str, Download]
+    grammar: list[GrammarNote]
 
 
 def load_packs(folder: Path) -> dict[str, LanguagePack]:
-    """Every language the app offers, by code."""
-    packs = {}
-    for path in sorted(folder.glob("*/language.yaml")):
-        manifest = Manifest.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
-        if manifest.code != path.parent.name:
-            raise ValueError(f"{path} has the code {manifest.code}, which must match its folder")
-        packs[manifest.code] = LanguagePack(path.parent, manifest)
-    return packs
+    """Every language the app offers, by code. The folder name is the code."""
+    return {path.parent.name: _load_pack(path) for path in sorted(folder.glob("*/language.yaml"))}
 
 
 def get_pack(packs: dict[str, LanguagePack], code: str) -> LanguagePack:
     if code not in packs:
         raise NotFoundError(f"The app doesn't offer a language with the code {code}")
     return packs[code]
+
+
+def _load_pack(path: Path) -> LanguagePack:
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    downloads = {name: Download(**item) for name, item in data.pop("downloads").items()}
+    notes = [_read_note(note) for note in sorted((path.parent / "grammar").glob("*.md"))]
+    return LanguagePack(code=path.parent.name, downloads=downloads, grammar=notes, **data)
 
 
 def _read_note(path: Path) -> GrammarNote:

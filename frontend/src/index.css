@@ -18,8 +18,7 @@
   /* Only for the teacher's marks */
   --pencil: #bf2d1b;
   --tick: #1b7447;
-  /* Only for charts */
-  --mark: #5b45b0;
+  --focus: #5b45b0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,7 +33,7 @@
     --on-highlight: #1e2c28;
     --pencil: #ff9a86;
     --tick: #8fdbaa;
-    --mark: #9c88ec;
+    --focus: #9c88ec;
   }
 }
 
@@ -50,7 +49,6 @@
   --color-on-highlight: var(--on-highlight);
   --color-pencil: var(--pencil);
   --color-tick: var(--tick);
-  --color-mark: var(--mark);
 }
 
 @layer base {
@@ -70,7 +68,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--mark);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 

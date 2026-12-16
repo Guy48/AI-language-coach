@@ -1,17 +1,17 @@
 import { useState } from 'react'
 
-import { useSearch, type Passage } from '../api/queries'
+import { useSearch } from '../api/queries'
 import { Button } from './Button'
 import { Papers } from './Papers'
 
 /** Searches the knowledge base and shows each answer with the research behind it. */
-export function Ask({ languages }: { languages: string[] }) {
+export function Ask({ language }: { language: string }) {
   const [draft, setDraft] = useState('')
   const [question, setQuestion] = useState('')
-  const search = useSearch(question, languages)
+  const search = useSearch(question, language)
 
   return (
-    <section aria-label="Ask" className="sheet space-y-6">
+    <section className="sheet space-y-6">
       <h2 className="text-2xl">Ask about grammar or how to learn</h2>
       <form
         className="flex max-w-prose gap-3"
@@ -35,26 +35,15 @@ export function Ask({ languages }: { languages: string[] }) {
 
       {search.isFetching && <p role="status">Searching…</p>}
       {search.isError && <p role="alert">{search.error.message}</p>}
-      {search.data?.length === 0 && <p>Nothing matches that question. Try other words.</p>}
       <ol className="max-w-prose space-y-6">
         {search.data?.map((passage) => (
-          <Answer
-            key={`${passage.collection}/${passage.language}/${passage.key}`}
-            passage={passage}
-          />
+          <li key={passage.key} className="space-y-2">
+            <h3 className="text-lg">{passage.title}</h3>
+            <p className="line-clamp-6 whitespace-pre-line">{passage.text}</p>
+            <Papers sources={passage.sources} />
+          </li>
         ))}
       </ol>
     </section>
-  )
-}
-
-function Answer({ passage }: { passage: Passage }) {
-  const { title, text, sources } = passage
-  return (
-    <li className="space-y-2">
-      <h3 className="text-lg">{title}</h3>
-      <p className="line-clamp-6 whitespace-pre-line">{text}</p>
-      <Papers sources={sources} />
-    </li>
   )
 }
