@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from coach.db.models import LearnerWord, Lexeme, WordForm
+from coach.exercises.catalog import ExerciseType
 from coach.exercises.content import Content, Draft, Task
 from coach.exercises.grading import normalize
 from coach.languages.importers import tokenize
@@ -17,6 +18,25 @@ TASKS_FROM_NOTE = 5
 GAP = "____"
 # Enough for a word to come back many times before a sentence repeats.
 SENTENCES_TO_ROTATE = 20
+
+MIN_READING, MAX_READING = 30, 160
+# Readers follow a text when they know nearly all its words. Names and rarer forms lower the
+# share that code recognises, so this is a little below what the research recommends.
+EASY_TO_READ = 0.8
+
+# What to talk, read or write about when no model can choose.
+THEMES = (
+    "introducing yourself",
+    "ordering food",
+    "a normal day",
+    "your family",
+    "shopping for clothes",
+    "weekend plans",
+    "asking for directions",
+    "the weather",
+    "a trip you remember",
+    "feeling ill",
+)
 
 # The two ways grammar notes write an example, described in languages/README.md:
 # "Tengo hambre" is "I'm hungry", and "Tengo hambre" (I'm hungry).
@@ -102,8 +122,21 @@ def lesson_from_note(note: str) -> tuple[str, list[Task]]:
     return rule, (hidden or tasks)[:TASKS_FROM_NOTE]
 
 
+def sentences_to_understand(session: Session, words: list[dict]) -> list[Task]:
+    """Reading practice from real sentences, for when no model can write a text."""
+    tasks: dict[int, Task] = {}
+    for word in words:
+        for sentence in knowledge.find_sentences(session, word["word_id"], SENTENCES_TO_ROTATE):
+            if sentence.id not in tasks:
+                tasks[sentence.id] = Task(
+                    prompt=f"What does this mean? {sentence.text}", answers=[sentence.translation]
+                )
+                break
+    return list(tasks.values())[:WORDS_PER_REVIEW]
+
+
 def find_problems(
-    session: Session, language: str, draft: Draft, allowed_ids: set[str]
+    session: Session, language: str, exercise: ExerciseType, draft: Draft, allowed_ids: set[str]
 ) -> list[str]:
     """Why a generated exercise can't be used, in words the agent can act on.
 
@@ -113,31 +146,51 @@ def find_problems(
     problems = []
     if not draft.intro.strip():
         problems.append("intro is empty.")
-    if not 3 <= len(draft.tasks) <= 6:
-        problems.append(f"There are {len(draft.tasks)} tasks. Write 4.")
+    elif exercise.has_reading:
+        length = len(tokenize(draft.intro))
+        if not MIN_READING <= length <= MAX_READING:
+            problems.append(f"The text has {length} words. Write 60 to 100.")
+        elif knowledge.known_share(session, language, draft.intro) < EASY_TO_READ:
+            problems.append("The text is too hard, or in the wrong language. Use common words.")
+
+    fewest, most = exercise.task_count
+    if not fewest <= len(draft.tasks) <= most:
+        wanted = fewest if fewest == most else f"{fewest} to {most}"
+        problems.append(f"Tasks written: {len(draft.tasks)}. Tasks needed: {wanted}.")
     seen = set()
     for number, task in enumerate(draft.tasks, start=1):
-        english = task.english.strip()
-        if not english or not any(answer.strip() for answer in task.answers):
-            problems.append(f"Task {number} needs an English sentence and at least one answer.")
+        question = normalize(task.question)
+        answers = [answer for answer in task.answers if normalize(answer)]
+        if not question or not answers:
+            problems.append(f"Task {number} needs a question and at least one answer.")
             continue
-        if english.casefold() in seen:
-            problems.append(f"Task {number} repeats an earlier sentence.")
-        seen.add(english.casefold())
-        for answer in task.answers:
-            if answer.casefold() in english.casefold():
-                problems.append(f"Task {number} gives its answer away.")
-            elif normalize(answer) in normalize(draft.intro):
-                problems.append(
-                    f"The intro contains the answer to task {number}. Use another example there."
-                )
-            elif knowledge.known_share(session, language, answer) < 0.5:
-                problems.append(
-                    f"Task {number}: “{answer}” doesn't look like the language being learned."
-                )
+        if question in seen:
+            problems.append(f"Task {number} repeats an earlier one.")
+        seen.add(question)
+        if exercise.answers_in_language:
+            problems += _answer_problems(session, language, draft.intro, number, question, answers)
+
     unknown = set(draft.source_ids) - allowed_ids
     if unknown:
         problems.append(f"These source_ids were not given to you: {', '.join(sorted(unknown))}.")
     elif not draft.source_ids:
         problems.append("Cite at least one source_id for the tip.")
+    return problems
+
+
+def _answer_problems(
+    session: Session, language: str, intro: str, number: int, question: str, answers: list[str]
+) -> list[str]:
+    problems = []
+    for answer in answers:
+        if normalize(answer) in question:
+            problems.append(f"Task {number} gives its answer away.")
+        elif normalize(answer) in normalize(intro):
+            problems.append(
+                f"The intro contains the answer to task {number}. Use another example there."
+            )
+        elif knowledge.known_share(session, language, answer) < 0.5:
+            problems.append(
+                f"Task {number}: “{answer}” doesn't look like the language being learned."
+            )
     return problems

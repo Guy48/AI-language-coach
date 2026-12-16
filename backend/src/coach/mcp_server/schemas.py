@@ -93,7 +93,7 @@ class Mistake(BaseModel):
 
 class PastAnswer(BaseModel):
     exercise: str
-    grammar_key: str | None = Field(description="The grammar topic it practised, if any")
+    focus: str = Field(description="The grammar topic or theme it was about")
     score: float
     feedback: str
     answered_at: datetime
@@ -103,7 +103,7 @@ class PastAnswer(BaseModel):
     def of(cls, attempt: Attempt, grammar_keys: dict[int, str]) -> "PastAnswer":
         return cls(
             exercise=attempt.exercise.type,
-            grammar_key=attempt.exercise.content.get("grammar_key"),
+            focus=attempt.exercise.content.get("focus", ""),
             score=attempt.score,
             feedback=attempt.feedback,
             answered_at=attempt.created_at,

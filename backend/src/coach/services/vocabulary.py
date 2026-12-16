@@ -7,7 +7,7 @@ from fsrs import Card, Rating, Scheduler, State
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from coach.db.models import LearnerWord, Lexeme, utcnow
+from coach.db.models import LearnerLanguage, LearnerWord, Lexeme, utcnow
 from coach.services.errors import NotFoundError
 
 SCHEDULER = Scheduler()
@@ -142,7 +142,9 @@ def count_due(session: Session, learner_id: int, language: str, now: datetime | 
 def suggest_new_words(
     session: Session, learner_id: int, language: str, limit: int = 10
 ) -> list[Lexeme]:
-    """The most common words the learner hasn't met yet."""
+    """The most common words at the learner's level or above that they haven't met yet."""
+    learning = session.get(LearnerLanguage, (learner_id, language))
+    level = learning.cefr_level if learning else None
     met = select(LearnerWord.lexeme_id).where(LearnerWord.learner_id == learner_id)
     return list(
         session.scalars(
@@ -150,6 +152,7 @@ def suggest_new_words(
             .where(
                 Lexeme.language == language,
                 Lexeme.frequency_rank.is_not(None),
+                Lexeme.cefr_level >= (level or "A1"),
                 # Words like "of" are better learned through grammar than one at a time.
                 Lexeme.pos.in_(("noun", "verb", "adjective", "adverb")),
                 Lexeme.id.not_in(met),

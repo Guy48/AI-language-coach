@@ -6,13 +6,14 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from coach.agents.conversation import MAX_TURNS, Conversations, Turn
 from coach.agents.grade import grade_exercise
 from coach.agents.runs import Run, Runs, RunState
 from coach.agents.trace import Action
 from coach.api.dependencies import Context
 from coach.api.knowledge import SourceOut, TechniqueOut
 from coach.db.models import Exercise
-from coach.exercises.catalog import CATALOG
+from coach.exercises.catalog import CATALOG, Style
 from coach.exercises.content import Content, Verdict
 from coach.services import knowledge, learners, practice
 from coach.services.errors import NotFoundError, NotReadyError
@@ -24,14 +25,21 @@ def _get_runs(request: Request) -> Runs:
     return request.app.state.runs
 
 
+def _get_conversations(request: Request) -> Conversations:
+    return request.app.state.conversations
+
+
 RunsDep = Annotated[Runs, Depends(_get_runs)]
+ConversationsDep = Annotated[Conversations, Depends(_get_conversations)]
 
 
 class ExerciseTypeOut(BaseModel):
     key: str
     name: str
     summary: str
+    style: Style
     uses_agents: bool
+    needs_model: bool
     techniques: list[TechniqueOut]
 
 
@@ -77,11 +85,25 @@ class MakeIn(BaseModel):
 
 
 class AnswersIn(BaseModel):
-    answers: list[Annotated[str, Field(max_length=1000)]]
+    # Left empty for a conversation, which the server already has.
+    answers: list[Annotated[str, Field(max_length=5000)]] = []
+
+
+class SayIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+
+
+class ChatOut(BaseModel):
+    turns: list[Turn]
+    # Once this reaches 0, the conversation can only be finished.
+    turns_left: int
 
 
 class ResultOut(BaseModel):
     verdicts: list[Verdict]
+    score: float | None
+    attempts_left: int
+    earlier_mistakes: list[int]
     # Everything that happened, from choosing the topic to grading.
     steps: list[StepOut]
 
@@ -95,7 +117,9 @@ def list_exercise_types(context: Context) -> list[ExerciseTypeOut]:
             key=item.key,
             name=item.name,
             summary=item.summary,
+            style=item.style,
             uses_agents=item.uses_agents,
+            needs_model=item.needs_model,
             techniques=[
                 TechniqueOut.model_validate(techniques[key])
                 for key in item.techniques
@@ -125,12 +149,40 @@ async def get_run(learner_id: int, run_id: str, context: Context, runs: RunsDep)
     return _describe(context, runs.get(learner_id, run_id))
 
 
+@router.get("/learners/{learner_id}/exercises/{exercise_id}/chat")
+async def get_chat(learner_id: int, exercise_id: int, conversations: ConversationsDep) -> ChatOut:
+    return _to_chat(await conversations.turns(learner_id, exercise_id))
+
+
+@router.post("/learners/{learner_id}/exercises/{exercise_id}/chat")
+async def say(
+    learner_id: int, exercise_id: int, body: SayIn, conversations: ConversationsDep
+) -> ChatOut:
+    return _to_chat(await conversations.say(learner_id, exercise_id, body.text.strip()))
+
+
 @router.post("/learners/{learner_id}/exercises/{exercise_id}/answers")
-async def answer(learner_id: int, exercise_id: int, body: AnswersIn, context: Context) -> ResultOut:
-    verdicts = await grade_exercise(context, learner_id, exercise_id, body.answers)
+async def answer(
+    learner_id: int,
+    exercise_id: int,
+    body: AnswersIn,
+    context: Context,
+    conversations: ConversationsDep,
+) -> ResultOut:
+    """Grade the answers. For a conversation, finish it and get feedback."""
+    with context.sessions() as session:
+        exercise = practice.get_exercise(session, learner_id, exercise_id)
+    chat = None
+    if CATALOG[exercise.type].style is Style.CONVERSATION:
+        chat = await conversations.turns(learner_id, exercise_id)
+    result = await grade_exercise(context, learner_id, exercise_id, body.answers, chat)
     with context.sessions() as session:
         steps = practice.list_steps(session, exercise_id)
-        return ResultOut(verdicts=verdicts, steps=[StepOut.model_validate(step) for step in steps])
+        return ResultOut(**vars(result), steps=[StepOut.model_validate(step) for step in steps])
+
+
+def _to_chat(turns: list[Turn]) -> ChatOut:
+    return ChatOut(turns=turns, turns_left=max(0, MAX_TURNS - len(turns) // 2))
 
 
 def _describe(context: Context, run: Run) -> RunOut:

@@ -11,8 +11,9 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from coach import __version__
+from coach.agents.conversation import open_conversations
 from coach.agents.runs import Runs
-from coach.api import exercises, knowledge, languages, learners, models
+from coach.api import exercises, knowledge, languages, learners, models, progress
 from coach.config import Settings, get_settings
 from coach.context import open_context
 from coach.languages.install import AlreadyInstallingError
@@ -54,14 +55,17 @@ def create_app(
         async with open_context(
             settings or get_settings(), secrets or KeyringSecrets(), embedder
         ) as context:
-            app.state.context = context
-            app.state.runs = Runs(context)
-            yield
-            await app.state.runs.close()
+            data_dir = (settings or get_settings()).data_dir
+            async with open_conversations(context, data_dir) as conversations:
+                app.state.context = context
+                app.state.runs = Runs(context)
+                app.state.conversations = conversations
+                yield
+                await app.state.runs.close()
 
     app = FastAPI(title="Language Coach", version=__version__, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
-    for part in (learners, languages, knowledge, exercises, models):
+    for part in (learners, languages, knowledge, exercises, progress, models):
         app.include_router(part.router, prefix="/api")
 
     @app.exception_handler(LLMError)

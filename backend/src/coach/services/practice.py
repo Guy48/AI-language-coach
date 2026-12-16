@@ -7,7 +7,7 @@ from typing import Any
 
 from fsrs import Rating
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from coach.db.models import (
     AgentStep,
@@ -53,9 +53,16 @@ def get_exercise(session: Session, learner_id: int, exercise_id: int) -> Exercis
     return exercise
 
 
-def is_answered(session: Session, exercise_id: int) -> bool:
-    answered = select(Attempt.id).where(Attempt.exercise_id == exercise_id).limit(1)
-    return session.scalar(answered) is not None
+def list_attempts(session: Session, exercise_id: int) -> list[Attempt]:
+    """The answers given so far, oldest first."""
+    return list(
+        session.scalars(
+            select(Attempt)
+            .where(Attempt.exercise_id == exercise_id)
+            .order_by(Attempt.id)
+            .options(selectinload(Attempt.mistakes))
+        )
+    )
 
 
 def list_steps(session: Session, exercise_id: int) -> list[AgentStep]:
@@ -99,12 +106,12 @@ def record_attempt(
     for lexeme_id, rating in (word_ratings or {}).items():
         vocabulary.review_word(session, learner_id, lexeme_id, rating, now)
     for grammar_point_id, grammar_score in (grammar_scores or {}).items():
-        _update_mastery(session, learner_id, grammar_point_id, grammar_score)
+        update_mastery(session, learner_id, grammar_point_id, grammar_score)
     session.flush()
     return attempt
 
 
-def _update_mastery(session: Session, learner_id: int, grammar_point_id: int, score: float) -> None:
+def update_mastery(session: Session, learner_id: int, grammar_point_id: int, score: float) -> None:
     row = session.get(LearnerGrammar, (learner_id, grammar_point_id))
     if row is None:
         if session.get(GrammarPoint, grammar_point_id) is None:

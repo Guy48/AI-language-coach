@@ -46,7 +46,11 @@ def make(client: TestClient, kind: str) -> dict[str, Any]:
 
 def test_the_catalog_explains_each_exercise(client: TestClient):
     types = {item["key"]: item for item in client.get("/api/exercise-types").json()}
-    assert set(types) == {"word_review", "grammar_practice"}
+    assert list(types) == ["word_review", "grammar_practice", "reading", "conversation", "writing"]
+    assert [key for key, item in types.items() if item["needs_model"]] == [
+        "conversation",
+        "writing",
+    ]
     assert types["grammar_practice"]["uses_agents"] is True
     for item in types.values():
         assert len(item["techniques"]) >= 2
@@ -102,3 +106,36 @@ def test_bad_requests(client: TestClient):
     other = client.post("/api/learners", json={"name": "Beto", "languages": ["eo"]}).json()
     stolen = f"/api/learners/{other['id']}/exercises/{exercise['id']}/answers"
     assert client.post(stolen, json={"answers": ["a", "b", "c"]}).status_code == 404
+
+
+def test_the_starting_test_and_progress(client: TestClient):
+    url = "/api/learners/1/languages/eo"
+    before = client.get(f"{url}/progress").json()
+    assert (before["level"], before["words"]) == (None, {"learning": 0, "known": 0, "due": 0})
+    assert len(before["activity"]) == 14
+
+    test = client.get(f"{url}/test").json()
+    assert "kato" in test["words"]
+    answers = {
+        "words": {word: word in ("kato", "domo", "granda", "esti") for word in test["words"]},
+        "choices": {question["key"]: "du katoj" for question in test["questions"]},
+    }
+    estimate = client.post(f"{url}/test", json=answers).json()
+    assert estimate["level"] == "A2"
+
+    # Every word of this tiny language is known now, so there is nothing left to review or read.
+    assert "no words" in make(client, "word_review")["error"]
+    assert "no words" in make(client, "reading")["error"]
+    exercise = make(client, "grammar_practice")["exercise"]
+    blanks = {"answers": [""] * len(exercise["tasks"])}
+    client.post(f"/api/learners/1/exercises/{exercise['id']}/answers", json=blanks)
+    after = client.get(f"{url}/progress").json()
+    assert after["level"] == "A2"
+    assert (after["recent"][0]["exercise"], after["recent"][0]["focus"]) == (
+        "Grammar practice",
+        "Plural nouns",
+    )
+    assert after["activity"][-1]["exercises"] == 1
+    assert after["grammar"][0]["title"] == "Plural nouns"
+    assert client.get("/api/learners/1/languages/ido/progress").status_code == 409
+    assert client.get("/api/learners/1/languages/fr/progress").status_code == 404
