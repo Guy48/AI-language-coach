@@ -1,5 +1,6 @@
 import gzip
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from coach.exercises.catalog import CATALOG
 from coach.exercises.ready_made import lesson_from_note
 from coach.languages.download import DownloadError, fetch_abstract
 from coach.languages.importers import build_vocabulary
+from coach.languages.install import InstallState, InstallStatus
 from coach.languages.pack import LanguagePack, load_packs
 from coach.rag.techniques import load_research
 from coach.services import knowledge
@@ -82,6 +84,29 @@ def test_a_failed_download_leaves_the_language_uninstalled(
         empty_context.installer.install(empty_context.packs["eo"])
     with empty_context.sessions() as session:
         assert knowledge.installed_languages(session) == set()
+
+
+def wait_for_installation(context: AppContext) -> InstallStatus:
+    for _ in range(200):
+        status = context.installer.statuses["eo"]
+        if status.state != InstallState.RUNNING:
+            return status
+        time.sleep(0.05)
+    raise AssertionError("The installation never finished.")
+
+
+def test_a_failed_installation_says_why_and_can_be_tried_again(
+    empty_context: AppContext, server: FakeServer
+):
+    file = server.files.pop("/translations")
+    empty_context.installer.start(empty_context.packs["eo"])
+    status = wait_for_installation(empty_context)
+    assert status.state == InstallState.FAILED
+    assert "Couldn't download" in status.step
+
+    server.files["/translations"] = file
+    empty_context.installer.start(empty_context.packs["eo"])
+    assert wait_for_installation(empty_context).state == InstallState.DONE
 
 
 def test_edited_notes_are_picked_up_at_the_next_start(

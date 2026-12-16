@@ -84,16 +84,12 @@ def _update_mastery(
 def history(
     session: Session, learner_id: int, language: str, limit: int | None = None
 ) -> list[Exercise]:
-    """The latest answered exercises, newest first."""
+    """The latest exercises, newest first. Those that were left unfinished have no score."""
     return list(
         session.scalars(
             select(Exercise)
-            .where(
-                Exercise.learner_id == learner_id,
-                Exercise.language == language,
-                Exercise.score.is_not(None),
-            )
-            .order_by(Exercise.answered_at.desc())
+            .where(Exercise.learner_id == learner_id, Exercise.language == language)
+            .order_by(Exercise.id.desc())
             .limit(limit)
         )
     )

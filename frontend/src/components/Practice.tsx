@@ -80,8 +80,9 @@ function Choice({ type, onStart }: { type: ExerciseType; onStart: () => void }) 
 const ORDER = ['learning', 'retrieval', 'generation', 'code']
 
 function Loading({ steps }: { steps: Step[] }) {
-  const agent = steps.at(-1)?.agent ?? ''
-  const share = (ORDER.indexOf(agent) + 1.5) / (ORDER.length + 1)
+  // The furthest step, because an agent sometimes has to write an exercise again.
+  const furthest = Math.max(-1, ...steps.map((step) => ORDER.indexOf(step.agent)))
+  const share = (furthest + 1.5) / (ORDER.length + 1)
   return (
     <section className="space-y-6">
       <ExitLink />

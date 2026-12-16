@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     model: str = "google_genai:gemini-3.5-flash-lite"
     # A different model for some agents, such as {"evaluation": "anthropic:claude-opus-5-5"}.
     agent_models: dict[str, str] = {}
+    # How many seconds a model gets for each reply.
+    model_timeout: float = 120
 
     data_dir: Path = REPO_DIR / "data"
     content_dir: Path = REPO_DIR / "content"

@@ -102,9 +102,15 @@ When you pick a language, the app lists what it needs to download and asks first
 only one so far. [Adding another](languages/README.md) takes a folder, and no code.
 
 `./check.ps1` runs every check, including browser tests with a fake model in Microsoft Edge.
+GitHub Actions runs the same script on every push.
 
 ## Limits
 
 - The Spanish grammar notes haven't been reviewed by a fluent speaker yet.
 - It has no login, so it only listens on your own computer.
 - Only Gemini has been tested for real. LangChain also supports Anthropic, OpenAI and Ollama.
+
+## Licence
+
+The code and the grammar notes are under the [MIT licence](LICENSE). The materials that the app
+downloads for a language have their own licences, which it shows before you agree.

@@ -55,7 +55,7 @@ class InstallState(StrEnum):
     FAILED = "failed"
 
 
-@dataclass
+@dataclass(frozen=True)
 class InstallStatus:
     state: InstallState
     # What is happening now, or what went wrong.
@@ -86,15 +86,15 @@ class Installer:
         Thread(target=self._run, args=(pack,), daemon=True).start()
 
     def _run(self, pack: LanguagePack) -> None:
-        status = self.statuses[pack.code]
         try:
             self.install(pack)
-            status.state = InstallState.DONE
+            status = InstallStatus(InstallState.DONE, "Ready")
         except DownloadError as error:
-            status.state, status.step = InstallState.FAILED, str(error)
+            status = InstallStatus(InstallState.FAILED, str(error))
         except Exception:
             logger.exception("Installing %s failed", pack.name)
-            status.state, status.step = InstallState.FAILED, "Something went wrong. Try again."
+            status = InstallStatus(InstallState.FAILED, "Something went wrong. Try again.")
+        self.statuses[pack.code] = status
 
     def install(self, pack: LanguagePack) -> None:
         """Words are saved last, because a language with words counts as installed."""

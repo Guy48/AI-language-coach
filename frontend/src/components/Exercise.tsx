@@ -24,6 +24,7 @@ export function Exercise({
   onDone: () => void
 }) {
   const answer = useAnswer(learnerId, exercise.id)
+  const isReadyMade = steps.some((step) => step.action === 'backup' && step.agent === 'code')
 
   return (
     <article data-exercise={type.key} className="space-y-6">
@@ -31,6 +32,12 @@ export function Exercise({
       <header className="space-y-4 rounded-3xl bg-tint p-6 sm:p-8">
         <h2 className="text-3xl text-accent">{type.name}</h2>
         {exercise.reason && <p>{exercise.reason}</p>}
+        {isReadyMade && (
+          <p className="text-sm">
+            The AI model couldn’t write this one, so it uses ready-made examples. “How this was
+            made” says why.
+          </p>
+        )}
         <p className="text-lg font-medium whitespace-pre-line">{exercise.intro}</p>
       </header>
 

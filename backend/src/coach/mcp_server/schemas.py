@@ -94,8 +94,8 @@ class Mistake(BaseModel):
 class PastExercise(BaseModel):
     exercise: str
     focus: str = Field(description="The grammar topic or theme it was about")
-    score: float
-    answered_at: datetime
+    score: float | None = Field(description="0 to 1, or null if it was left unfinished")
+    answered_at: datetime | None
     mistakes: list[Mistake]
 
 

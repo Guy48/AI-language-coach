@@ -9,10 +9,11 @@ from coach.agents.grade import grade_exercise
 from coach.agents.make import make_exercise, plan_by_rule
 from coach.agents.trace import Trace
 from coach.context import AppContext
+from coach.db.models import WordForm
 from coach.exercises.content import Content
 from coach.llm import AgentRole, ModelError
 from coach.mcp_server.server import AGENT_TOOLS
-from coach.services import practice, vocabulary
+from coach.services import knowledge, practice, vocabulary
 from coach.services.errors import NotReadyError
 from tests.fake_models import FakeModels, use_tools
 
@@ -150,6 +151,23 @@ async def test_reading_is_about_a_theme(context: AppContext, models: FakeModels)
     assert "in the wrong language" in models.prompts[-1]
 
 
+async def test_an_exercise_that_was_left_still_counts_as_recent(
+    context: AppContext, models: FakeModels
+):
+    models.replies = [{"focus": "pets", "reason": "You like cats."}]
+    await make(context, "reading")
+    await make(context, "reading")
+    assert '"focus": "pets", "score": null' in models.prompts[-3], "the Learning agent sees it"
+
+
+async def test_a_word_review_never_expects_another_words_form(context: AppContext):
+    with context.sessions.begin() as session:
+        [house] = knowledge.find_words(session, "eo", "domo", limit=1)
+        session.add(WordForm(lexeme_id=house.id, form="estas"))  # now also a form of "domo"
+    _, content, _ = await make(context, "word_review")
+    assert [task.answers for task in content.tasks] == [["kato"], ["granda"]]
+
+
 def test_choosing_a_topic_by_rule():
     topics = [
         {"key": key, "title": key, "level": level}
@@ -207,7 +225,8 @@ async def test_without_a_model_unclear_answers_are_not_called_wrong(context: App
     verdicts = await grade_exercise(context, ANA, exercise_id, answers)
     assert {verdict.correct for verdict in verdicts} == {None}
     with context.sessions() as session:
-        assert practice.history(session, ANA, "eo", limit=5) == [], "it doesn't count"
+        [unscored] = practice.history(session, ANA, "eo")
+    assert unscored.score is None, "it doesn't count"
 
 
 async def test_a_word_review_is_graded_and_scheduled_by_code(

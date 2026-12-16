@@ -17,11 +17,16 @@ export type Progress = Schemas['ProgressOut']
 const api = createClient<paths>()
 
 /** Returns the data, or throws the server's explanation. */
-async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
-  const { data, error } = await request
-  if (error === undefined) return data as T
-  const detail = (error as { detail?: unknown }).detail
-  throw new Error(typeof detail === 'string' ? detail : 'Something went wrong. Try again.')
+async function unwrap<T>(
+  request: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await request
+  if (response.ok) return data as T
+  // There is no explanation when the server isn't running.
+  const detail = (error as { detail?: unknown } | undefined)?.detail
+  throw new Error(
+    typeof detail === 'string' ? detail : 'The server had a problem. Check that it’s running.',
+  )
 }
 
 export function useLearners() {

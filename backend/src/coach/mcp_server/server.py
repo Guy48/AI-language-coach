@@ -161,8 +161,8 @@ def create_server(
                 PastExercise(
                     exercise=row.type,
                     focus=row.content["focus"],
-                    score=row.score or 0,
-                    answered_at=row.answered_at,  # pyright: ignore[reportArgumentType]
+                    score=row.score,
+                    answered_at=row.answered_at,
                     mistakes=[Mistake(**mistake) for mistake in row.mistakes],
                 )
                 for row in practice.history(session, learner_id, language, limit)

@@ -9,6 +9,7 @@ from coach.api.context import Context
 from coach.languages.install import InstallState
 from coach.languages.pack import Download, get_pack
 from coach.services import knowledge
+from coach.services.errors import NotReadyError
 
 router = APIRouter(tags=["languages"])
 
@@ -59,4 +60,8 @@ def list_languages(context: Context) -> list[LanguageOut]:
 @router.post("/languages/{code}/install", status_code=202)
 def install_language(code: str, consent: ConsentIn, context: Context) -> None:
     """Start downloading. The language list shows the progress."""
-    context.installer.start(get_pack(context.packs, code))
+    pack = get_pack(context.packs, code)
+    with context.sessions() as session:
+        if code in knowledge.installed_languages(session):
+            raise NotReadyError(f"{pack.name} is already installed.")
+    context.installer.start(pack)

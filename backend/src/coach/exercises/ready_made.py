@@ -36,11 +36,17 @@ def word_review(session: Session, learner_id: int, language: str) -> Content:
             tasks.append(task)
     if not tasks:
         raise NotReadyError("There are no words to review yet.")
-    return Content(intro="Type the missing word in each sentence.", tasks=tasks)
+    return Content(
+        intro=(
+            "Type the missing word in each sentence. Below it you see the basic form, which often "
+            "has to change to fit."
+        ),
+        tasks=tasks,
+    )
 
 
 def _gap_task(session: Session, learner_id: int, lexeme: Lexeme) -> Task | None:
-    forms = word_forms(session, lexeme.id)
+    forms = _own_forms(session, lexeme)
     usable = [
         sentence
         for sentence in knowledge.find_sentences(session, lexeme.id, SENTENCES_TO_ROTATE)
@@ -60,6 +66,20 @@ def _gap_task(session: Session, learner_id: int, lexeme: Lexeme) -> Task | None:
         answers=[answer],
         word_id=lexeme.id,
     )
+
+
+def _own_forms(session: Session, lexeme: Lexeme) -> set[str]:
+    """The basic form, and the forms that no other word has.
+
+    "Creo" is left out for "crear" (to create), because it usually means "I think".
+    """
+    forms = word_forms(session, lexeme.id)
+    shared = (
+        select(WordForm.form)
+        .join(Lexeme, Lexeme.id == WordForm.lexeme_id)
+        .where(Lexeme.language == lexeme.language, Lexeme.id != lexeme.id, WordForm.form.in_(forms))
+    )
+    return forms - set(session.scalars(shared)) | {lexeme.lemma}
 
 
 def word_forms(session: Session, lexeme_id: int) -> set[str]:

@@ -52,7 +52,12 @@ test('a grammar practice is corrected, explained and shows how it was made', asy
   await expect(page.getByText('coach_')).toHaveCount(0)
   await shot(page, '4-loading')
 
+  const check = page.getByRole('button', { name: 'Check answers' })
+  await expect(check).toBeDisabled()
   await page.getByLabel(/A cat is big/).fill('kato estas granda')
+  await page.getByLabel(/A cat is big/).press('Enter')
+  await expect(page.getByLabel(/A house is big/)).toBeFocused()
+  await expect(page.getByText('Empty answers count as wrong.')).toBeVisible()
   await page.getByLabel(/A house is big/).fill('la domo estas granda')
   await page.getByLabel(/Cats are big/).fill('kato estas granda')
   await page.getByRole('button', { name: 'Check answers' }).click()
@@ -95,4 +100,38 @@ test('a question is answered from the notes', async ({ page }) => {
   await page.getByText('Plural nouns').click()
   await expect(page.getByText('Add -j to make a noun plural.')).toBeVisible()
   await shot(page, '11-answer')
+})
+
+test('a stopped server is reported, and the answers are kept', async ({ page }) => {
+  await page.goto('/#practise')
+  await page.getByRole('button', { name: 'Start grammar practice' }).click()
+  await page.getByLabel(/A cat is big/).fill('Kato estas granda')
+  const stopped = { status: 500, body: '' }
+  await page.route('**/api/**', (route) => route.fulfill(stopped))
+  await page.getByRole('button', { name: 'Check answers' }).click()
+  await expect(page.getByRole('alert')).toContainText('Check that it’s running')
+
+  await page.unroute('**/api/**')
+  await page.getByRole('button', { name: 'Check answers' }).click()
+  await expect(page.getByText('You got 1 of 3 right.')).toBeVisible()
+})
+
+test('the progress bar never goes back when a draft is rejected', async ({ page }) => {
+  const agents = ['learning', 'retrieval', 'generation', 'code', 'generation', 'generation']
+  let seen = 0
+  await page.route('**/run', (route) => {
+    seen = Math.min(seen + 1, agents.length)
+    const steps = agents.slice(0, seen).map((agent) => ({
+      agent,
+      action: 'check',
+      summary: '',
+      detail: {},
+      duration_ms: 0,
+    }))
+    return route.fulfill({ json: { state: 'running', exercise: null, error: '', steps } })
+  })
+  await page.goto('/#practise')
+  await page.getByRole('button', { name: 'Start grammar practice' }).click()
+  await expect.poll(() => seen).toBe(agents.length)
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '90')
 })

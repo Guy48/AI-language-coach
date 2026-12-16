@@ -38,6 +38,8 @@ def test_from_the_first_visit_to_a_graded_exercise(client: TestClient):
     assert client.post("/api/languages/eo/install", json={}).status_code == 422, "no permission"
     assert client.post("/api/languages/eo/install", json={"agreed": True}).status_code == 202
     [language] = wait_for(client, "/api/languages", lambda data: data[0]["installed"])
+    again = client.post("/api/languages/eo/install", json={"agreed": True})
+    assert again.status_code == 409, "it must not be added twice"
 
     start = {"language": "eo", "type": "grammar_practice"}
     assert client.post("/api/learners/1/exercises", json=start).status_code == 202

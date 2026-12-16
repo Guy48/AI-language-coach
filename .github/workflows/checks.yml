@@ -1,0 +1,24 @@
+# Runs the same checks as on your own computer, for every push.
+name: Checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+        working-directory: frontend
+      - run: ./check.ps1
+        shell: pwsh
+        env:
+          PW_CHANNEL: chrome

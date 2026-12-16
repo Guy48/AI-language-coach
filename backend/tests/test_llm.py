@@ -1,5 +1,7 @@
 """The model layer, with a real LangChain client and a local server in place of OpenAI."""
 
+import socket
+from contextlib import closing
 from typing import Any
 
 import pytest
@@ -61,3 +63,12 @@ async def test_every_failure_is_a_model_error(models: Models, server: FakeServer
         await models.write(AgentRole.LEARNING, Answer, HELLO)
     with pytest.raises(ModelError, match="Can't use nobody:test"):
         await models.write(AgentRole.EVALUATION, Answer, HELLO)
+
+
+async def test_a_model_that_never_answers_is_given_up_on(monkeypatch: pytest.MonkeyPatch):
+    with closing(socket.create_server(("127.0.0.1", 0))) as silent:
+        monkeypatch.setenv("OPENAI_API_KEY", "test")
+        monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{silent.getsockname()[1]}")
+        models = Models(Settings(model="openai:test", model_timeout=0.3))
+        with pytest.raises(ModelError, match="didn't answer within"):
+            await models.write(AgentRole.LEARNING, Answer, HELLO)

@@ -1,8 +1,16 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 
 import type { Exercise, Verdict } from '../api/queries'
 
 const GAP = '____'
+
+/** Enter goes to the next answer. On its own it would send the form, with the rest still empty. */
+function goToNext(event: KeyboardEvent<HTMLInputElement>) {
+  if (event.key !== 'Enter') return
+  event.preventDefault()
+  const fields = [...event.currentTarget.form!.elements] as HTMLElement[]
+  fields[fields.indexOf(event.currentTarget) + 1]?.focus()
+}
 
 /** Short answers, each marked once they're checked. */
 export function Questions({
@@ -21,7 +29,7 @@ export function Questions({
   onDone: () => void
 }) {
   const [answers, setAnswers] = useState(() => exercise.tasks.map(() => ''))
-  const right = verdicts?.filter((verdict) => verdict.correct).length
+  const empty = answers.filter((answer) => !answer.trim()).length
 
   return (
     <form
@@ -44,6 +52,7 @@ export function Questions({
               className={after === undefined ? 'field block w-full' : 'gap'}
               value={answers[index]}
               onChange={(event) => setAnswers(answers.with(index, event.target.value))}
+              onKeyDown={goToNext}
               maxLength={1000}
               autoComplete="off"
               spellCheck={false}
@@ -80,7 +89,7 @@ export function Questions({
       {verdicts ? (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <p role="status" className="mr-auto text-xl font-bold">
-            You got {right} of {verdicts.length} right.
+            {describeResult(verdicts)}
           </p>
           <a href="#home" className="link font-semibold">
             Back to home
@@ -90,12 +99,28 @@ export function Questions({
           </button>
         </div>
       ) : (
-        <button type="submit" className="button" disabled={checking}>
-          Check answers
-        </button>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button
+            type="submit"
+            className="button"
+            disabled={checking || empty === answers.length}
+          >
+            Check answers
+          </button>
+          {empty > 0 && <p className="text-soft">Empty answers count as wrong.</p>}
+        </div>
       )}
     </form>
   )
+}
+
+function describeResult(verdicts: Verdict[]) {
+  const judged = verdicts.filter((verdict) => verdict.correct !== null)
+  const right = judged.filter((verdict) => verdict.correct).length
+  const unsure = verdicts.length - judged.length
+  if (judged.length === 0) return 'These answers couldn’t be checked. Compare them yourself.'
+  const result = `You got ${right} of ${judged.length} right.`
+  return unsure > 0 ? `${result} ${unsure} couldn’t be checked.` : result
 }
 
 /** The learner's answer. If it needs correcting, the right one is written above it. */

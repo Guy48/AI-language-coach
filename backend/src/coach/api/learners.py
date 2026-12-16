@@ -88,17 +88,17 @@ def set_level(learner_id: int, language: str, body: LevelIn, context: Context) -
 def get_progress(learner_id: int, language: str, context: Context) -> ProgressOut:
     with context.sessions() as session:
         learners.get_level(session, learner_id, language)
-        done = practice.history(session, learner_id, language)
+        made = practice.history(session, learner_id, language)
         words_learning, words_due = vocabulary.count_words(session, learner_id, language)
         titles = {note.key: note.title for note in knowledge.list_grammar(session, language)}
         grammar = practice.practised_grammar(session, learner_id, language)
 
     # The database keeps UTC. The learner's day is the one on this computer.
-    days = [row.answered_at.astimezone().date() for row in done if row.answered_at]
+    days = [row.answered_at.astimezone().date() for row in made if row.answered_at]
     today = datetime.now().date()
-    scores = [row.score for row in done if row.score is not None]
+    scores = [row.score for row in made if row.score is not None]
     return ProgressOut(
-        exercises=len(done),
+        exercises=len(scores),
         average_score=sum(scores) / len(scores) if scores else None,
         words_learning=words_learning,
         words_due=words_due,
