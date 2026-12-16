@@ -18,6 +18,6 @@ Invoke-Check backend 'uv run pytest'
 Invoke-Check frontend 'npm run lint'
 Invoke-Check frontend 'npm run typecheck'
 Invoke-Check frontend 'npm test'
-Invoke-Check frontend 'npm run build'
+Invoke-Check frontend 'npm run e2e'  # builds first
 
 Write-Host "`nAll checks passed." -ForegroundColor Green

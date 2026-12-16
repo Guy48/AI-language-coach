@@ -32,7 +32,7 @@ def learner_id(session: Session) -> int:
         for n in range(4):
             key = f"{level}-{n}"
             session.add(GrammarPoint(language="eo", key=key, title=key, cefr_level=level))
-            text = f'Common mistake: "wrong {key}". The right form is "right {key}".'
+            text = f'Common mistake: as in "wrong {key}" for "x". The right form is "right {key}".'
             notes.append(NewDocument(key, key, text, level))
     embedder = FakeEmbedder()
     replace_documents(session, embedder, Collection.GRAMMAR, "eo", prepare(embedder, notes))
@@ -60,6 +60,7 @@ def test_the_test_covers_every_level_and_hides_invented_words(session: Session, 
     assert 1 <= len(set(test.words) - real) <= 8
     assert [q.key[:2] for q in test.questions] == [level for level in LEVELS for _ in range(4)]
     assert {q.options[0].split()[0] for q in test.questions} == {"right", "wrong"}
+    assert {q.meaning for q in test.questions} == {"x"}
 
 
 @pytest.mark.parametrize(

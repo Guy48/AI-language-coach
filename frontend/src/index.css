@@ -1,5 +1,162 @@
+/* Andika was drawn for people learning to read, so similar letters and accents stay distinct.
+   It ships with the app: nothing is loaded from the internet. */
+@import '@fontsource/andika/400.css';
+@import '@fontsource/andika/700.css';
 @import 'tailwindcss';
 
+/* A workbook page by day, a chalkboard at night. Contrast was checked for both. */
 :root {
   color-scheme: light dark;
+  --desk: #f1f0f7;
+  --paper: #ffffff;
+  --ink: #2a1f55;
+  --soft: #5e5687;
+  --rule: #d6d2e8;
+  --edge: #857dab;
+  --highlight: #ffe066;
+  --on-highlight: #2a1f55;
+  /* Only for the teacher's marks */
+  --pencil: #bf2d1b;
+  --tick: #1b7447;
+  /* Only for charts */
+  --mark: #5b45b0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desk: #15201d;
+    --paper: #1e2c28;
+    --ink: #eef2ec;
+    --soft: #a9b8b0;
+    --rule: #3a4b45;
+    --edge: #7c8f86;
+    --highlight: #f2d544;
+    --on-highlight: #1e2c28;
+    --pencil: #ff9a86;
+    --tick: #8fdbaa;
+    --mark: #9c88ec;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Andika', 'Segoe UI', sans-serif;
+  --color-desk: var(--desk);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-rule: var(--rule);
+  --color-edge: var(--edge);
+  --color-highlight: var(--highlight);
+  --color-on-highlight: var(--on-highlight);
+  --color-pencil: var(--pencil);
+  --color-tick: var(--tick);
+  --color-mark: var(--mark);
+}
+
+@layer base {
+  body {
+    background: var(--desk);
+    color: var(--ink);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--mark);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* A page of the workbook. The line marks the margin, where the teacher's marks go. */
+  .sheet {
+    --margin: 3.5rem;
+    position: relative;
+    padding: 2rem 1.5rem 2rem calc(var(--margin) + 1.25rem);
+    background: var(--paper);
+  }
+
+  .sheet::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: var(--margin);
+    border-left: 1px solid var(--edge);
+  }
+
+  /* Puts something in the margin, beside the line it belongs to. */
+  .in-margin {
+    position: absolute;
+    left: 0;
+    width: calc(var(--margin) - 0.75rem);
+    text-align: right;
+  }
+
+  .highlighted {
+    background: linear-gradient(transparent 10%, var(--highlight) 10% 92%, transparent 92%);
+    color: var(--on-highlight);
+    padding-inline: 0.2em;
+    box-decoration-break: clone;
+  }
+
+  /* A correction written above the learner's own words. */
+  .corrected {
+    ruby-align: center;
+  }
+
+  .corrected del {
+    /* Drawn by hand, because this font puts the browser's own line too high to read through. */
+    background: linear-gradient(var(--pencil), var(--pencil)) 0 62% / 100% 2px no-repeat;
+    text-decoration: none;
+  }
+
+  .corrected rt {
+    color: var(--pencil);
+    font-size: 0.85em;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .field {
+    min-height: 2.875rem;
+    border: 1px solid var(--edge);
+    background: var(--paper);
+    padding: 0.375rem 0.75rem;
+  }
+
+  /* A gap in a sentence, filled in where it stands. */
+  .gap {
+    border-bottom: 2px solid var(--ink);
+    background: transparent;
+    padding-inline: 0.25rem;
+    text-align: center;
+  }
+
+  @media (max-width: 40rem) {
+    .sheet {
+      --margin: 2.25rem;
+      padding: 1.5rem 1rem 1.5rem calc(var(--margin) + 0.75rem);
+    }
+
+    .in-margin {
+      width: calc(var(--margin) - 0.4rem);
+    }
+  }
 }

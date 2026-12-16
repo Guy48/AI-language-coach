@@ -35,6 +35,8 @@ UNRELIABLE = 0.3
 class Question:
     key: str
     options: tuple[str, str]
+    # What the right sentence means, when both could be right for different meanings.
+    meaning: str
 
 
 @dataclass(frozen=True)
@@ -68,9 +70,9 @@ def create_test(session: Session, language: str, rng: random.Random) -> Starting
 
     questions = []
     by_level: defaultdict[str, list[Question]] = defaultdict(list)
-    for key, (wrong, right, level) in _sentence_pairs(session, language).items():
-        options = (wrong, right) if rng.random() < 0.5 else (right, wrong)
-        by_level[level].append(Question(key, options))
+    for key, pair in _sentence_pairs(session, language).items():
+        options = (pair.wrong, pair.right) if rng.random() < 0.5 else (pair.right, pair.wrong)
+        by_level[pair.level].append(Question(key, options, pair.meaning))
     for level in LEVELS:
         pool = by_level[level]
         questions += rng.sample(pool, min(QUESTIONS_PER_LEVEL, len(pool)))
@@ -112,10 +114,10 @@ def score_test(
     )
 
     pairs = _sentence_pairs(session, language)
-    results = {key: choice == pairs[key][1] for key, choice in choices.items() if key in pairs}
+    results = {key: choice == pairs[key].right for key, choice in choices.items() if key in pairs}
     right: defaultdict[str, list[bool]] = defaultdict(list)
     for key, correct in results.items():
-        right[pairs[key][2]].append(correct)
+        right[pairs[key].level].append(correct)
     grammar_level = _first_gap(
         {level: sum(r) / len(r) for level, r in right.items()}, ENOUGH_GRAMMAR
     )
@@ -148,8 +150,16 @@ def _first_gap(shares: Mapping[str, float], enough: float) -> int:
     return len(LEVELS) - 1
 
 
-def _sentence_pairs(session: Session, language: str) -> dict[str, tuple[str, str, str]]:
-    """The wrong sentence, the right one and the level, for each grammar note that has a pair."""
+@dataclass(frozen=True)
+class _Pair:
+    wrong: str
+    right: str
+    meaning: str
+    level: str
+
+
+def _sentence_pairs(session: Session, language: str) -> dict[str, _Pair]:
+    """The wrong and the right sentence from each grammar note that has them."""
     notes = session.scalars(
         select(Document).where(
             Document.collection == Collection.GRAMMAR, Document.language == language
@@ -158,7 +168,9 @@ def _sentence_pairs(session: Session, language: str) -> dict[str, tuple[str, str
     pairs = {}
     for note in notes:
         if match := MISTAKE.search(note.text):
-            pairs[note.key] = (match[1], match[2], note.cefr_level or "")
+            pairs[note.key] = _Pair(
+                match["wrong"], match["right"], match["meaning"] or "", note.cefr_level or ""
+            )
     return pairs
 
 

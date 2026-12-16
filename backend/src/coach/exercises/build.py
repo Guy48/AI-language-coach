@@ -41,8 +41,13 @@ THEMES = (
 # The two ways grammar notes write an example, described in languages/README.md:
 # "Tengo hambre" is "I'm hungry", and "Tengo hambre" (I'm hungry).
 EXAMPLE = re.compile(r'"([^"]+)" (?:(?:is|means) "([^"]+)"|\(([^)]+)\))')
-# Common mistake: ... "soy en Madrid" ... The right form is "estoy en Madrid".
-MISTAKE = re.compile(r'^Common mistake:[^"]*"([^"]+)".*The \w+ form is "([^"]+)"', re.MULTILINE)
+# Common mistake: ... as in "hablé" for "I will speak". The right form is "hablaré".
+# The meaning can be left out when the mistake is wrong whatever it means.
+MISTAKE = re.compile(
+    r'^Common mistake:.*?(?:as in|saying) "(?P<wrong>[^"]+)"(?: for "(?P<meaning>[^"]+)")?'
+    r'.*The \w+ form is "(?P<right>[^"]+)"',
+    re.MULTILINE,
+)
 
 
 def build_word_review(session: Session, learner_id: int, language: str) -> Content:
@@ -108,8 +113,12 @@ def tasks_from_note(note: str) -> list[Task]:
         for answer, quoted, bracketed in EXAMPLE.findall(note)
     ]
     tasks += [
-        Task(prompt=f"Correct this: {wrong}", answers=[right])
-        for wrong, right in MISTAKE.findall(note)
+        Task(
+            prompt=f"Correct this: {mistake['wrong']}",
+            hint=f"It should mean: {mistake['meaning']}" if mistake["meaning"] else "",
+            answers=[mistake["right"]],
+        )
+        for mistake in MISTAKE.finditer(note)
     ]
     return tasks
 

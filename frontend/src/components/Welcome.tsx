@@ -16,16 +16,24 @@ export function Welcome({ languages }: { languages: Language[] }) {
 
   return (
     <form
-      className="space-y-6"
+      className="sheet space-y-8"
       onSubmit={(event) => {
         event.preventDefault()
         create.mutate({ name: name.trim(), languages: chosen })
       }}
     >
+      <div className="space-y-2">
+        <h2 className="text-3xl">Practice built on research</h2>
+        <p className="max-w-prose">
+          Five kinds of exercise, each based on methods with evidence behind them. You’ll always see
+          why an exercise works and how it was made.
+        </p>
+      </div>
+
       <label className="block space-y-1">
-        <span className="font-medium">What should we call you?</span>
+        <span className="font-bold">What should we call you?</span>
         <input
-          className="block w-full rounded border border-neutral-500 px-3 py-2"
+          className="field block w-full max-w-sm"
           value={name}
           onChange={(event) => setName(event.target.value)}
           maxLength={100}
@@ -34,20 +42,20 @@ export function Welcome({ languages }: { languages: Language[] }) {
       </label>
 
       <fieldset className="space-y-2">
-        <legend className="font-medium">What do you want to learn?</legend>
-        <p className="text-sm opacity-75">Pick one or more. You can add others later.</p>
+        <legend className="font-bold">What do you want to learn?</legend>
+        <p className="text-soft">Pick one or more. You can add others later.</p>
         {languages.map((language) => (
-          <label
-            key={language.code}
-            className="flex items-center gap-3 rounded border border-neutral-500 px-3 py-2"
-          >
+          <label key={language.code} className="flex items-center gap-3 py-1">
             <input
               type="checkbox"
+              className="size-5 accent-ink"
               checked={chosen.includes(language.code)}
               onChange={() => toggle(language.code)}
             />
-            {language.name}
-            <span lang={language.code} className="opacity-75">
+            <span className={chosen.includes(language.code) ? 'highlighted' : ''}>
+              {language.name}
+            </span>
+            <span lang={language.code} className="text-soft">
               {language.native_name}
             </span>
           </label>

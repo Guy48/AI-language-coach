@@ -18,7 +18,8 @@ router = APIRouter(tags=["progress"])
 
 class QuestionOut(BaseModel):
     key: str
-    options: tuple[str, str]
+    options: list[str]
+    meaning: str
 
 
 class TestOut(BaseModel):
@@ -87,7 +88,11 @@ def get_test(learner_id: int, language: str, context: Context) -> TestOut:
         _check_ready(session, learner_id, language)
         test = assessment.create_test(session, language, random.Random())
     return TestOut(
-        words=test.words, questions=[QuestionOut(**vars(question)) for question in test.questions]
+        words=test.words,
+        questions=[
+            QuestionOut(key=question.key, options=list(question.options), meaning=question.meaning)
+            for question in test.questions
+        ],
     )
 
 

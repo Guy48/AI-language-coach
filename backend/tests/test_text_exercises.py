@@ -211,7 +211,14 @@ async def test_corrections_of_words_the_learner_never_wrote_are_dropped(
 ):
     use(PLAN, LOOKUP, json.dumps(WRITING))
     exercise_id, _, _ = await make(context, "writing")
-    use(feedback(("la hundo", "la hundoj"), ("Kato", "Kato"), ("kato estas", "katoj estas")))
+    use(
+        feedback(
+            ("la hundo", "la hundoj"),  # not in the text
+            ("Kato", "Kato"),  # changes nothing
+            ("kat", "kato"),  # only part of a word
+            ("kato estas", "katoj estas"),
+        )
+    )
     result = await grade_exercise(context, ANA, exercise_id, ["Kato estas granda."])
     assert [fix.correction for fix in result.verdicts[0].fixes] == ["katoj estas"]
     with context.sessions() as session:

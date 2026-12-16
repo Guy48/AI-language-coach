@@ -54,7 +54,7 @@ Add -j to make a noun plural.
 
 "Kato estas granda" is "A cat is big". "Katoj" is "Cats".
 
-Common mistake: forgetting it, as in "du kato". The right form is "du katoj"."""
+Common mistake: forgetting the "j", as in "du kato". The right form is "du katoj"."""
 
 
 class FakeEmbedder:

@@ -31,6 +31,8 @@ SKIPPED_SENSES = {
     "alt-of", "archaic", "dated", "derogatory", "ethnic", "form-of", "historical", "literary",
     "obsolete", "offensive", "rare", "slur", "vulgar",
 }  # fmt: skip
+# A word whose main meaning is one of these is left out altogether.
+UNSUITABLE = {"offensive", "slur", "vulgar"}
 LETTER_NAME = re.compile(r"^(the )?name of the .*letter", re.IGNORECASE)
 # Rows in Kaikki's form lists that describe the table instead of the word.
 NOT_FORMS = {"table-tags", "inflection-template", "class", "romanization"}
@@ -132,6 +134,7 @@ def _read_dictionary(
     """Keep only what matters for common words, since the whole file wouldn't fit in memory."""
     entries: defaultdict[str, list[Word]] = defaultdict(list)
     form_of: defaultdict[str, set[str]] = defaultdict(set)
+    seen, unsuitable = set(), set()
     with gzip.open(path, "rt", encoding="utf-8") as lines:
         for number, line in enumerate(lines):
             if number % 5000 == 0:
@@ -140,6 +143,12 @@ def _read_dictionary(
             word = entry.get("word", "")
             if word not in frequencies or entry.get("pos") not in POS:
                 continue
+            # The first meaning listed is the main one. "Huevo" (egg) stays, despite its slang.
+            if word not in seen:
+                seen.add(word)
+                first = next(iter(entry.get("senses", ())), {})
+                if UNSUITABLE & set(first.get("tags", ())):
+                    unsuitable.add(word)
             glosses = []
             # "Mi" is listed as a form of "mío", but it is worth learning as its own word.
             own_word = POS[entry["pos"]] in GRAMMAR_POS
@@ -158,6 +167,9 @@ def _read_dictionary(
                     and tokenize(form["form"]) == [form["form"].lower()]
                 }
                 entries[word].append(Word(word, POS[entry["pos"]], glosses, forms))
+    for word in unsuitable:
+        entries.pop(word, None)
+        form_of.pop(word, None)
     return entries, form_of
 
 

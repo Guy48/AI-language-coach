@@ -125,15 +125,22 @@ def test_choosing_what_a_spelling_means(tmp_path: Path):
         form_of("son", "verb", "ser"),
         entry("ser", "verb", "to be"),
     ]
+    # Left out when the main meaning is vulgar, even if a later one isn't
+    rude, egg = entry("fi", "noun", "rude", "a kind of person"), entry("ovo", "noun", "egg", "rude")
+    rude["senses"][0]["tags"] = egg["senses"][1]["tags"] = ["vulgar"]
+    entries += [rude, entry("fi", "adj", "stingy"), egg]
     path = tmp_path / "dictionary"
     path.write_bytes(gzip.compress("\n".join(map(json.dumps, entries)).encode()))
     counts = {"poder": 50, "puede": 500, "poderes": 5, "te": 400, "son": 900, "ser": 300}
+    counts |= {"fi": 800, "ovo": 40}
     words = {word.lemma: word for word in build_vocabulary(path, counts, 10)}
 
     assert (words["poder"].pos, words["poder"].glosses) == ("verb", ["can"])
     assert (words["te"].pos, words["te"].glosses) == ("pronoun", ["you"])
     assert words["ser"].rank == 1
     assert "son" in words["ser"].forms
+    assert "fi" not in words
+    assert words["ovo"].glosses == ["egg"]
     assert words["son"].rank == len(words)
 
 

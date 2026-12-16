@@ -11,6 +11,16 @@ export type Exercise = components['schemas']['ExerciseOut']
 export type Run = components['schemas']['RunOut']
 export type Step = components['schemas']['StepOut']
 export type Verdict = components['schemas']['Verdict']
+export type Fix = components['schemas']['Fix']
+export type Result = components['schemas']['ResultOut']
+export type Turn = components['schemas']['Turn']
+export type StartingTest = components['schemas']['TestOut']
+export type Estimate = components['schemas']['EstimateOut']
+export type Progress = components['schemas']['ProgressOut']
+export type Provider = components['schemas']['ProviderOut']
+export type ModelSettings = components['schemas']['ModelSettingsOut']
+export type AgentModel = components['schemas']['AgentOut']
+export type AgentRole = components['schemas']['AgentRole']
 
 /** Unwraps a reply, turning the server's explanation into the error message. */
 async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
@@ -128,7 +138,9 @@ export function useRun(learnerId: number, runId: string | undefined) {
 }
 
 export function useAnswer(learnerId: number, exerciseId: number) {
+  const queryClient = useQueryClient()
   return useMutation({
+    /** Send no answers for a conversation, which the server already has. */
     mutationFn: (answers: string[]) =>
       unwrap(
         api.POST('/api/learners/{learner_id}/exercises/{exercise_id}/answers', {
@@ -136,5 +148,143 @@ export function useAnswer(learnerId: number, exerciseId: number) {
           body: { answers },
         }),
       ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['progress'] }),
+  })
+}
+
+export function useSay(learnerId: number, exerciseId: number) {
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(
+        api.POST('/api/learners/{learner_id}/exercises/{exercise_id}/chat', {
+          params: { path: { learner_id: learnerId, exercise_id: exerciseId } },
+          body: { text },
+        }),
+      ),
+  })
+}
+
+export function useProgress(learnerId: number, language: string) {
+  return useQuery({
+    queryKey: ['progress', learnerId, language],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/learners/{learner_id}/languages/{language}/progress', {
+          params: { path: { learner_id: learnerId, language } },
+        }),
+      ),
+  })
+}
+
+/** Every test is different, so one is kept until it's finished. */
+export function useStartingTest(learnerId: number, language: string) {
+  return useQuery({
+    queryKey: ['test', learnerId, language],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/learners/{learner_id}/languages/{language}/test', {
+          params: { path: { learner_id: learnerId, language } },
+        }),
+      ),
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  })
+}
+
+export function useScoreTest(learnerId: number, language: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: components['schemas']['TestIn']) =>
+      unwrap(
+        api.POST('/api/learners/{learner_id}/languages/{language}/test', {
+          params: { path: { learner_id: learnerId, language } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['progress'] })
+      void queryClient.invalidateQueries({ queryKey: ['learners'] })
+    },
+  })
+}
+
+export function useProviders() {
+  return useQuery({ queryKey: ['providers'], queryFn: () => unwrap(api.GET('/api/providers')) })
+}
+
+export function useModels(providerId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['models', providerId],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/providers/{provider_id}/models', {
+          params: { path: { provider_id: providerId } },
+        }),
+      ),
+    enabled,
+    retry: false,
+    staleTime: 60_000,
+  })
+}
+
+export function useModelSettings() {
+  return useQuery({
+    queryKey: ['model-settings'],
+    queryFn: () => unwrap(api.GET('/api/settings/models')),
+  })
+}
+
+export function useSetAgentModel() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ agents, choice }: { agents: AgentRole[]; choice: ModelChoice }) => {
+      for (const agent of agents) {
+        await unwrap(
+          api.PUT('/api/settings/models/agents/{agent}', {
+            params: { path: { agent } },
+            body: choice,
+          }),
+        )
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['model-settings'] }),
+  })
+}
+
+export type ModelChoice = components['schemas']['ChoiceIn']
+
+export function useSetLocalOnly() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (enabled: boolean) =>
+      unwrap(api.PUT('/api/settings/models/local-only', { body: { enabled } })),
+    onSuccess: (settings) => queryClient.setQueryData(['model-settings'], settings),
+  })
+}
+
+/** Saves a key, or deletes the stored one when the key is null. */
+export function useSetKey(providerId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (key: string | null) => {
+      const params = { path: { provider_id: providerId } }
+      const { error } = key
+        ? await api.PUT('/api/providers/{provider_id}/key', { params, body: { key } })
+        : await api.DELETE('/api/providers/{provider_id}/key', { params })
+      if (error) throw new Error('The key couldn’t be saved.')
+    },
+    onSuccess: () =>
+      Promise.all(
+        ['providers', 'models', 'model-settings'].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
+  })
+}
+
+export function useCheckModel() {
+  return useMutation({
+    mutationFn: (body: ModelChoice) => unwrap(api.POST('/api/models/check', { body })),
   })
 }

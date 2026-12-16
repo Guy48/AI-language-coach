@@ -4,9 +4,26 @@ A local-first language coach that builds exercises from ten evidence-based learn
 It is built on retrieval-augmented generation, a Model Context Protocol server and a LangGraph
 multi-agent workflow, and works with local or cloud models.
 
-**Status:** phase 4 of 6. Two exercises work in the browser: Word review, and Grammar practice,
-which is made and graded by four agents. Three more exercises, a starting assessment and a
-progress page come next.
+**Status:** phase 5 of 6. Everything below works. A wider evaluation of the agents and models
+comes next.
+
+![A finished conversation, with corrections written above the learner's words](docs/conversation.png)
+
+*The screenshot uses the tests' made-up language.*
+
+| Exercise | What you do | Built on |
+|---|---|---|
+| Word review | Type the missing words in real sentences | Spaced repetition, active recall, varied contexts |
+| Grammar practice | Read a short rule, then translate sentences that use it | Explicit instruction, language production, feedback |
+| Read and understand | Read a short text with words you're learning, then answer questions | Comprehensible input, varied contexts, spaced repetition |
+| Conversation | Reach three goals in a chat by asking the other person | Interaction, language production, feedback |
+| Write and improve | Write a short text, get it marked, then write it again | Task repetition, language production, feedback |
+
+Every exercise shows the research behind it and how the agents made it. A five-minute starting
+test finds your level, and a progress page follows your words and grammar.
+
+One of the ten techniques, phonetic perception training, has no exercise yet. It needs recorded
+voices and sound pairs for each language.
 
 ## Run it
 
@@ -61,11 +78,11 @@ flowchart LR
     generation --> check{Checks<br/>in code}
     check -- passed --> exercise([Exercise])
     check -- "rejected, with reasons" --> generation
-    check -- rejected twice --> note[Examples from<br/>the grammar note]
+    check -- rejected twice --> note[Ready-made examples]
     note --> exercise
     exercise --> rules{Graded by rule?}
     rules -- every answer --> save[(Saved through MCP)]
-    rules -- some unclear --> evaluation[Evaluation agent<br/>judges the rest]
+    rules -- unclear, or a longer text --> evaluation[Evaluation agent<br/>gives feedback]
     evaluation --> save
     save -. mistakes guide the next topic .-> learning
 ```
@@ -73,13 +90,19 @@ flowchart LR
 Two LangGraph graphs do this, in [make.py](backend/src/coach/agents/make.py) and
 [grade.py](backend/src/coach/agents/grade.py).
 
+- **One design for every exercise.** They share the graphs, the content format and the checks.
+  An exercise is an entry in [catalog.py](backend/src/coach/exercises/catalog.py).
 - **Code decides what it can.** It schedules reviews, checks drafts and grades exact answers.
-  Models do the parts that take language skill. A Grammar practice takes about 4 requests.
+  Models do the parts that take language skill. Most exercises take 4 or 5 requests, and a
+  conversation takes one more for each message.
 - **Drafts are checked before anyone sees them.** Code rejects an exercise in the wrong language,
   with an answer given away, or citing a paper that wasn't retrieved. The agent is told why and
   tries again once.
-- **Every model call has a backup.** With no model, or an overloaded one, the topic is chosen by
-  rule and the exercise comes from the grammar note.
+- **Model calls have backups.** With no model, or an overloaded one, the topic is chosen by rule
+  and the exercise comes from grammar notes and real sentences. Only Conversation and Write and
+  improve can't work without a model, and they say so.
+- **Feedback is checked too.** Corrections of words the learner never wrote are dropped.
+- **Conversations are remembered** by LangGraph's checkpointer, so a chat survives a restart.
 - **Unsure is an answer.** If an answer can't be judged, the learner is told so. It isn't marked
   wrong and doesn't affect their progress.
 - **Everything is visible.** "How this was made" under each exercise lists every decision, tool
@@ -153,7 +176,8 @@ connections have only been tested against simulated replies.
 
 ## Develop
 
-- `./check.ps1` runs every lint, type and test check.
+- `./check.ps1` runs every lint, type and test check, including browser tests of the whole app
+  with a scripted model. They use Microsoft Edge. Set `PW_CHANNEL=chrome` to use Chrome.
 - `uv run coach eval local-models <model>...` compares Ollama models and writes a report to
   `evals/reports`.
 - `uv run python -m coach.db.make_migration "reason"` writes a migration after a change to

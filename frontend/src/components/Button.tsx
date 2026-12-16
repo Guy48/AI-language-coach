@@ -1,11 +1,19 @@
 import type { ComponentProps } from 'react'
 
-export function Button(props: ComponentProps<'button'>) {
+const LOOKS = {
+  primary: 'bg-ink text-paper enabled:hover:opacity-85',
+  quiet: 'border border-edge bg-paper text-ink enabled:hover:border-ink',
+}
+
+export function Button({
+  look = 'primary',
+  ...props
+}: ComponentProps<'button'> & { look?: keyof typeof LOOKS }) {
   return (
     <button
       type="button"
       {...props}
-      className="rounded bg-blue-700 px-4 py-2 font-medium text-white enabled:hover:bg-blue-800 disabled:opacity-50"
+      className={`min-h-11.5 px-5 font-bold disabled:cursor-not-allowed disabled:opacity-45 ${LOOKS[look]}`}
     />
   )
 }

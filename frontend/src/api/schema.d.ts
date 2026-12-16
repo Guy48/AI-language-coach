@@ -164,6 +164,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/exercises/{exercise_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Chat */
+        get: operations["get_chat_api_learners__learner_id__exercises__exercise_id__chat_get"];
+        put?: never;
+        /** Say */
+        post: operations["say_api_learners__learner_id__exercises__exercise_id__chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/exercises/{exercise_id}/answers": {
         parameters: {
             query?: never;
@@ -173,8 +191,49 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Answer */
+        /**
+         * Answer
+         * @description Grade the answers. For a conversation, finish it and get feedback.
+         */
         post: operations["answer_api_learners__learner_id__exercises__exercise_id__answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/languages/{language}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Test
+         * @description Make a starting test. Every test is different.
+         */
+        get: operations["get_test_api_learners__learner_id__languages__language__test_get"];
+        put?: never;
+        /** Score Test */
+        post: operations["score_test_api_learners__learner_id__languages__language__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learners/{learner_id}/languages/{language}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Progress */
+        get: operations["get_progress_api_learners__learner_id__languages__language__progress_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -347,8 +406,18 @@ export interface components {
         AgentRole: "learning" | "retrieval" | "generation" | "evaluation";
         /** AnswersIn */
         AnswersIn: {
-            /** Answers */
+            /**
+             * Answers
+             * @default []
+             */
             answers: string[];
+        };
+        /** ChatOut */
+        ChatOut: {
+            /** Turns */
+            turns: components["schemas"]["Turn"][];
+            /** Turns Left */
+            turns_left: number;
         };
         /** CheckOut */
         CheckOut: {
@@ -381,6 +450,16 @@ export interface components {
              */
             agreed: true;
         };
+        /** DayOut */
+        DayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Exercises */
+            exercises: number;
+        };
         /** DownloadOut */
         DownloadOut: {
             /** Title */
@@ -400,6 +479,15 @@ export interface components {
         };
         /** @enum {string} */
         Effort: "low" | "medium" | "high";
+        /** EstimateOut */
+        EstimateOut: {
+            /** Level */
+            level: string;
+            /** Lowest */
+            lowest: string;
+            /** Highest */
+            highest: string;
+        };
         /** ExerciseOut */
         ExerciseOut: {
             /** Id */
@@ -427,10 +515,52 @@ export interface components {
             name: string;
             /** Summary */
             summary: string;
+            style: components["schemas"]["Style"];
             /** Uses Agents */
             uses_agents: boolean;
+            /** Needs Model */
+            needs_model: boolean;
             /** Techniques */
             techniques: components["schemas"]["TechniqueOut"][];
+        };
+        /**
+         * Fix
+         * @description One mistake in a longer text.
+         */
+        Fix: {
+            /**
+             * Learner Text
+             * @description The wrong words, copied exactly
+             */
+            learner_text: string;
+            /**
+             * Correction
+             * @description What those words should be
+             */
+            correction: string;
+            /**
+             * Explanation
+             * @description One short English sentence that explains the rule
+             */
+            explanation: string;
+            /**
+             * Category
+             * @description grammar, vocabulary or spelling
+             */
+            category: string;
+        };
+        /** GrammarOut */
+        GrammarOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Level */
+            level: string;
+            /** Mastery */
+            mastery: number;
+            /** Attempts */
+            attempts: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -561,6 +691,19 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
         };
+        /** ProgressOut */
+        ProgressOut: {
+            /** Level */
+            level: string | null;
+            words: components["schemas"]["WordCounts"];
+            /** Grammar */
+            grammar: components["schemas"]["GrammarOut"][];
+            /** Recent */
+            recent: components["schemas"]["RecentOut"][];
+            /** Activity */
+            activity: components["schemas"]["DayOut"][];
+            suggestion: components["schemas"]["SuggestionOut"];
+        };
         /** ProviderOut */
         ProviderOut: {
             /** Id */
@@ -573,12 +716,43 @@ export interface components {
             /** Default Model */
             default_model: string | null;
         };
+        /** QuestionOut */
+        QuestionOut: {
+            /** Key */
+            key: string;
+            /** Options */
+            options: string[];
+            /** Meaning */
+            meaning: string;
+        };
         /** @enum {string} */
         Recall: "again" | "hard" | "good" | "easy";
+        /** RecentOut */
+        RecentOut: {
+            /** Exercise */
+            exercise: string;
+            /** Focus */
+            focus: string;
+            /** Score */
+            score: number;
+            /** Mistakes */
+            mistakes: number;
+            /**
+             * Answered At
+             * Format: date-time
+             */
+            answered_at: string;
+        };
         /** ResultOut */
         ResultOut: {
             /** Verdicts */
             verdicts: components["schemas"]["Verdict"][];
+            /** Score */
+            score: number | null;
+            /** Attempts Left */
+            attempts_left: number;
+            /** Earlier Mistakes */
+            earlier_mistakes: number[];
             /** Steps */
             steps: components["schemas"]["StepOut"][];
         };
@@ -598,6 +772,11 @@ export interface components {
          * @enum {string}
          */
         RunState: "running" | "done" | "failed";
+        /** SayIn */
+        SayIn: {
+            /** Text */
+            text: string;
+        };
         /**
          * SearchMode
          * @enum {string}
@@ -635,6 +814,19 @@ export interface components {
             duration_ms: number;
         };
         /**
+         * Style
+         * @description How the learner answers, which decides how it is shown and graded.
+         * @enum {string}
+         */
+        Style: "questions" | "writing" | "conversation";
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Type */
+            type: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
          * TaskOut
          * @description Leaves out the answers, which stay on the server until the learner has tried.
          */
@@ -659,6 +851,34 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
         };
+        /** TestIn */
+        TestIn: {
+            /** Words */
+            words: {
+                [key: string]: boolean;
+            };
+            /** Choices */
+            choices: {
+                [key: string]: string | null;
+            };
+        };
+        /** TestOut */
+        TestOut: {
+            /** Words */
+            words: string[];
+            /** Questions */
+            questions: components["schemas"]["QuestionOut"][];
+        };
+        /** Turn */
+        Turn: {
+            /**
+             * Speaker
+             * @enum {string}
+             */
+            speaker: "learner" | "partner";
+            /** Text */
+            text: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -674,7 +894,7 @@ export interface components {
         };
         /**
          * Verdict
-         * @description The result of one task.
+         * @description The result of one task. For a longer text or a conversation, the result of all of it.
          */
         Verdict: {
             /** Correct */
@@ -692,6 +912,16 @@ export interface components {
              */
             category: string;
             recall?: components["schemas"]["Recall"] | null;
+            /**
+             * Fixes
+             * @default []
+             */
+            fixes: components["schemas"]["Fix"][];
+            /**
+             * Goals Reached
+             * @default []
+             */
+            goals_reached: number[];
         };
         /** WordCard */
         WordCard: {
@@ -710,6 +940,15 @@ export interface components {
              * @description A short Spanish sentence that uses the noun
              */
             example: string;
+        };
+        /** WordCounts */
+        WordCounts: {
+            /** Learning */
+            learning: number;
+            /** Known */
+            known: number;
+            /** Due */
+            due: number;
         };
     };
     responses: never;
@@ -1005,6 +1244,74 @@ export interface operations {
             };
         };
     };
+    get_chat_api_learners__learner_id__exercises__exercise_id__chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+                exercise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    say_api_learners__learner_id__exercises__exercise_id__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+                exercise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     answer_api_learners__learner_id__exercises__exercise_id__answers_post: {
         parameters: {
             query?: never;
@@ -1028,6 +1335,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_test_api_learners__learner_id__languages__language__test_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    score_test_api_learners__learner_id__languages__language__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_progress_api_learners__learner_id__languages__language__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
                 };
             };
             /** @description Validation Error */

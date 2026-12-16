@@ -184,7 +184,8 @@ def _is_real(fix: Fix, text: str) -> bool:
     """Models sometimes "correct" words the learner never wrote, or change nothing."""
     wrong = grading.normalize(fix.learner_text)
     changed = fix.correction.strip() != fix.learner_text.strip()
-    return bool(wrong) and wrong in grading.normalize(text) and changed
+    # Whole words only: "du kato" isn't in "du katoj".
+    return bool(wrong) and f" {wrong} " in f" {grading.normalize(text)} " and changed
 
 
 async def record(state: GradeState, runtime: Runtime[Work]) -> Changes:

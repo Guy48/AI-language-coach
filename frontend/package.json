@@ -10,15 +10,18 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "api:types": "uv run --project ../backend coach openapi > openapi.json && npx --yes -p openapi-typescript@7.13.0 -p typescript@5 openapi-typescript openapi.json -o src/api/schema.d.ts"
+    "api:types": "uv run --project ../backend coach openapi > openapi.json && npx --yes -p openapi-typescript@7.13.0 -p typescript@5 openapi-typescript openapi.json -o src/api/schema.d.ts",
+    "e2e": "npm run build && playwright test"
   },
   "dependencies": {
+    "@fontsource/andika": "^5.3.1",
     "@tanstack/react-query": "^5.108.7",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
