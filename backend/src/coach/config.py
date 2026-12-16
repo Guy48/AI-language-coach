@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     port: int = 8000
     data_dir: Path = REPO_DIR / "data"
     content_dir: Path = REPO_DIR / "content"
+    evals_dir: Path = REPO_DIR / "evals"
+
+    ollama_url: str = "http://127.0.0.1:11434"
+    # Longer contexts need more memory and make every local reply slower.
+    ollama_context_tokens: int = 8192
+    lmstudio_url: str = "http://127.0.0.1:1234/v1"
 
 
 @lru_cache

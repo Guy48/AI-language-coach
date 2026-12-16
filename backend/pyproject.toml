@@ -4,9 +4,18 @@ version = "0.1.0"
 description = "Local-first, model-agnostic AI language coach built on RAG, MCP and multi-agent orchestration"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.20.1",
+    "anthropic>=2.21.0",
     "fastapi>=0.168.1",
+    "fsrs>=6.3.4",
+    "google-genai>=3.10.0",
+    "httpx2>=2.18.1",
+    "keyring>=25.7.0",
+    "openai>=3.69.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pyyaml>=6.0.5",
+    "sqlalchemy>=2.1.10",
     "typer>=0.29.3",
     "uvicorn>=0.57.0",
 ]
@@ -30,6 +39,9 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
 # Spanish text and typographic punctuation are intentional in this project.
 ignore = ["RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.per-file-ignores]
+"src/coach/db/migrations/versions/*" = ["E501"]  # generated
+
 [tool.pyright]
 include = ["src", "tests"]
 venvPath = "."
@@ -39,12 +51,11 @@ typeCheckingMode = "standard"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
-markers = ["live: calls a real model provider; excluded unless selected with -m live"]
+addopts = "-q -m 'not live'"
+markers = ["live: calls real models. Run with: uv run pytest -m live"]
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18.1",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
