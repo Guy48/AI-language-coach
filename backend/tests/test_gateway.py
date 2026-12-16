@@ -99,7 +99,7 @@ type Connect = Callable[[LLMProvider], LLMGateway]
 @pytest.fixture
 def connect(session_factory: SessionFactory, monkeypatch: pytest.MonkeyPatch) -> Connect:
     def build(provider: LLMProvider) -> LLMGateway:
-        registry = ProviderRegistry(Settings(), MemorySecrets(anthropic="key"))
+        registry = ProviderRegistry(Settings(), MemorySecrets(anthropic="key", gemini="key"))
         monkeypatch.setattr(registry, "get", lambda _id: provider)
         return LLMGateway(registry, session_factory)
 
@@ -119,7 +119,7 @@ async def test_each_agent_uses_its_own_model(connect: Connect, session_factory: 
     await gateway.complete(AgentRole.GENERATION, HI)
     await gateway.complete(AgentRole.EVALUATION, HI)
     assert [(r.model, r.effort) for r in provider.requests] == [
-        ("claude-opus-5-5", "medium"),
+        ("gemini-3.5-flash-lite", None),
         ("small-model", "high"),
     ]
 
@@ -202,9 +202,9 @@ async def test_local_only_blocks_everything_that_leaves_the_machine(
 async def test_calls_are_logged_with_cost(connect: Connect, session_factory: SessionFactory):
     failure = LLMError(ErrorKind.RATE_LIMITED, "slow down")
     gateway = connect(ScriptedProvider(["ok", failure], local=False))
-    await gateway.complete(AgentRole.LEARNING, HI)
+    await gateway.complete(AgentRole.LEARNING, HI, choice=CLAUDE)
     with pytest.raises(LLMError):
-        await gateway.complete(AgentRole.LEARNING, HI)
+        await gateway.complete(AgentRole.LEARNING, HI, choice=CLAUDE)
     await connect(ScriptedProvider(["ok"], local=True)).complete("check", HI, choice=LOCAL)
 
     paid, failed, local = logged_calls(session_factory)

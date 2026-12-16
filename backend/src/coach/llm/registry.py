@@ -19,8 +19,8 @@ class ProviderInfo:
     label: str
     # The environment variable for the key. Providers without one need no key.
     key_env: str | None = None
-    # What we suggest. The Ollama one is small enough for an older laptop, but grades Spanish
-    # poorly (see evals/reports/local-models.md).
+    # What we suggest. Gemini's is free on Google's free tier. Ollama's is small enough for an
+    # older laptop, but grades Spanish poorly (see evals/reports/local-models.md).
     default_model: str | None = None
 
     @property
@@ -33,7 +33,7 @@ PROVIDERS = {
     for info in (
         ProviderInfo("anthropic", "Anthropic", "ANTHROPIC_API_KEY", "claude-opus-5-5"),
         ProviderInfo("openai", "OpenAI", "OPENAI_API_KEY"),
-        ProviderInfo("gemini", "Google Gemini", "GEMINI_API_KEY"),
+        ProviderInfo("gemini", "Google Gemini", "GEMINI_API_KEY", "gemini-3.5-flash-lite"),
         ProviderInfo("ollama", "Ollama", default_model="qwen3.5:2b"),
         ProviderInfo("lmstudio", "LM Studio"),
     )

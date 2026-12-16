@@ -410,6 +410,8 @@ async def test_tool_loop(case: Case, provider: LLMProvider, server: FakeServer):
     assert '[\\"casa\\"]' in sent
     if case.id in ("anthropic", "gemini"):
         assert "c2ln" in sent, "signed reasoning must be sent back unchanged"
+    if case.id != "ollama":  # which matches results to calls by name
+        assert sent.count("call_a") == 2, "the result must point back to its call"
 
 
 async def test_history_from_another_provider_is_accepted(

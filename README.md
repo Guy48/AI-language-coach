@@ -25,13 +25,16 @@ npm run dev
 
 ## Choose your models
 
+The agents use Gemini 3.5 Flash-Lite by default, which is free on Google's free tier. Google may
+use free tier requests to improve its products, so use a local model for anything private.
+
 Cloud keys are stored in your system's credential manager, never in the project:
 
 ```powershell
 cd backend
-uv run coach key set anthropic   # asks for the key privately
-uv run coach check anthropic     # one small paid request to Claude Opus 5.5
-uv run coach check ollama        # free, after `ollama pull qwen3.5:2b`
+uv run coach key set gemini      # asks for the key privately
+uv run coach check gemini        # one small request
+uv run coach check ollama        # fully local, after `ollama pull qwen3.5:2b`
 uv run coach key list
 ```
 

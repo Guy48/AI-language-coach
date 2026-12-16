@@ -23,13 +23,9 @@ class ModelChoice:
     effort: Effort | None = None
 
 
-# Choosing what to practise and searching are routine. Writing and grading Spanish are not.
-DEFAULTS = {
-    AgentRole.LEARNING: ModelChoice("anthropic", "claude-opus-5-5", "low"),
-    AgentRole.RETRIEVAL: ModelChoice("anthropic", "claude-opus-5-5", "low"),
-    AgentRole.GENERATION: ModelChoice("anthropic", "claude-opus-5-5", "medium"),
-    AgentRole.EVALUATION: ModelChoice("anthropic", "claude-opus-5-5", "medium"),
-}
+# Free on Google's free tier, so a new user can try every agent without paying. Each agent can
+# be switched to any other provider or model.
+DEFAULTS = {agent: ModelChoice("gemini", "gemini-3.5-flash-lite") for agent in AgentRole}
 
 
 def get_choice(session: Session, agent: AgentRole) -> ModelChoice:

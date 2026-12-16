@@ -1,6 +1,7 @@
-"""The same requests against real models. Claude charges a few cents per run.
+"""The same requests against real models: four small ones per provider.
 
-Run with `uv run pytest -m live`. A provider that isn't set up is skipped.
+Run with `uv run pytest -m live`, or add `-k gemini` for one provider. Providers without a key
+are skipped. Gemini's free tier covers this, while Claude charges a few cents.
 """
 
 from collections.abc import AsyncIterator
@@ -28,6 +29,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.live]
 
 CHOICES = [
     ModelChoice("ollama", "qwen3.5:2b"),
+    ModelChoice("gemini", "gemini-3.5-flash-lite"),
     ModelChoice("anthropic", "claude-opus-5-5", "low"),
 ]
 

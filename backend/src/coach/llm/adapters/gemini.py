@@ -114,13 +114,18 @@ def _to_params(request: LLMRequest) -> dict[str, Any]:
 
 def _to_contents(messages: Sequence[Message]) -> list[types.Content]:
     contents: list[types.Content] = []
+    gemini_call_ids: set[str] = set()
     previous: Message | None = None
     for message in messages:
         match message:
             case UserMessage(text):
                 contents.append(types.Content(role="user", parts=[types.Part(text=text)]))
             case AssistantMessage(native=NativeTurn(provider=GeminiProvider.id, payload=raw)):
-                contents.append(types.Content.model_validate_json(raw))
+                content = types.Content.model_validate_json(raw)
+                contents.append(content)
+                for part in content.parts or ():
+                    if part.function_call and part.function_call.id:
+                        gemini_call_ids.add(part.function_call.id)
             case AssistantMessage(text, tool_calls):
                 parts = [types.Part(text=text)] if text else []
                 parts += [
@@ -132,7 +137,10 @@ def _to_contents(messages: Sequence[Message]) -> list[types.Content]:
                 key = "error" if message.is_error else "result"
                 part = types.Part(
                     function_response=types.FunctionResponse(
-                        name=message.name, response={key: message.content}
+                        # Other providers' IDs, and ones we made up, mean nothing to Gemini.
+                        id=message.call_id if message.call_id in gemini_call_ids else None,
+                        name=message.name,
+                        response={key: message.content},
                     )
                 )
                 last_parts = contents[-1].parts if isinstance(previous, ToolResult) else None

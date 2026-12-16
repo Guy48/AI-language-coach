@@ -61,9 +61,9 @@ def test_agent_settings_round_trip_and_report_problems(client: TestClient):
     settings = client.get("/api/settings/models").json()
     assert settings["local_only"] is False
     assert settings["agents"]["generation"] == {
-        "provider": "anthropic",
-        "model": "claude-opus-5-5",
-        "effort": "medium",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "effort": None,
         "problem": "needs_key",
     }
 
