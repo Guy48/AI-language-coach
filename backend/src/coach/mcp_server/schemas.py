@@ -14,6 +14,7 @@ type Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 class WeakSpot(BaseModel):
     key: str
     title: str
+    level: str
     mastery: float = Field(description="0 to 1. Below 0.6 after several tries counts as weak")
 
 
@@ -79,6 +80,7 @@ class Passage(BaseModel):
     collection: Collection
     key: str
     title: str
+    level: str | None = Field(description="CEFR level. Only grammar notes have one")
     text: str
     sources: list[Citation]
 

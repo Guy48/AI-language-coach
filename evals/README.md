@@ -5,8 +5,37 @@ Each report in `reports/` comes from a command, so you can reproduce it:
 ```powershell
 cd backend
 uv run coach eval retrieval                    # needs Spanish installed, uses no language model
+uv run coach eval agents tools                 # questions answered with the MCP tools
+uv run coach eval agents grading               # labelled answers for the Evaluation agent
+uv run coach eval agents exercises             # two exercises made by all the agents
 uv run coach eval local-models qwen3.5:2b      # needs Ollama, slow without a GPU
 ```
+
+`eval agents` uses the models chosen in Settings, or one given with `--model ollama/qwen3.5:2b`. It
+works on a temporary copy of your data with a made-up learner, waits between requests and stops at
+`--max-requests`, so it fits in a free tier.
+
+## What the agent tests changed
+
+The cases are in [agent_cases.yaml](../languages/es/agent_cases.yaml). The answers to the tool
+questions were checked by calling the tools by hand first.
+
+| Test with Gemini 3.5 Flash-Lite | Result |
+|---|---|
+| [Grading](reports/grading-es.md) 24 translations | 24 right |
+| Finding 4 planted mistakes in one text, and none in another | 4 found, none invented |
+| [Answering](reports/tools-es.md) multi-step questions with the MCP tools | 5 of the 5 finished, 3 not run yet |
+| Making exercises | Not run yet |
+
+- **Fewer round trips.** The model was right each time but took 3 to 5 requests per question. It
+  always fetched the profile first, only to learn the language code, and looked up CEFR levels
+  that the results left out. The server's instructions now name the languages, results include the
+  level, and the model is told to look things up together. This hasn't been measured again yet.
+- **Unused tools were taken away.** Reading the code for this test showed that two agents had
+  tools they never used. A test now checks for that. The Generation agent does use
+  `coach_find_sentences` now, so it sees real sentences before it writes.
+- **Grading may be too easy to tell models apart.** A perfect score on 24 answers leaves no room to
+  see a better model. A 2B local model got 15 of 24 on a similar set, so it isn't trivial either.
 
 ## What the retrieval tests changed
 
@@ -34,4 +63,4 @@ added to the grammar notes.
   questions in the language being learned.
 
 With 30 to 60 questions, one question is worth 2 to 3 points, so small differences mean little.
-The same author wrote the questions and the Spanish grammar notes, which probably helps the score.
+The questions and the Spanish grammar notes were written together, which probably helps the score.

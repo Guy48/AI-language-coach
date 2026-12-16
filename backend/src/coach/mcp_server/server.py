@@ -70,10 +70,8 @@ AGENT_TOOLS = {
         }
     ),
     AgentRole.RETRIEVAL: frozenset({"coach_search_knowledge", "coach_get_grammar_point"}),
-    AgentRole.GENERATION: frozenset({"coach_search_vocabulary", "coach_find_sentences"}),
-    AgentRole.EVALUATION: frozenset(
-        {"coach_get_grammar_point", "coach_search_vocabulary", "coach_record_result"}
-    ),
+    AgentRole.GENERATION: frozenset({"coach_find_sentences"}),
+    AgentRole.EVALUATION: frozenset({"coach_get_grammar_point", "coach_record_result"}),
 }
 
 RATINGS = {
@@ -87,9 +85,11 @@ INSTRUCTIONS = """\
 Language Coach holds one person's language learning: their words, grammar, past answers, and a
 knowledge base of grammar notes and research on how people learn languages.
 
-Start with coach_get_profile. Use coach_search_vocabulary for single words, and
-coach_search_knowledge for grammar, learning techniques and research. Languages are given as
-codes such as "es"."""
+They are learning: {languages}. Tools take these codes.
+
+coach_get_profile has their level and weak grammar. Use coach_search_vocabulary for single words,
+and coach_search_knowledge for grammar, learning techniques and research. Look up several things
+at once when you can."""
 
 type Language = Annotated[str, Field(description='Code of a language being learned, like "es"')]
 type Limit = Annotated[int, Field(ge=1, le=20)]
@@ -99,11 +99,13 @@ def create_server(
     context: AppContext, learner_id: int, allowed: AnyCollection[str] = READ_TOOLS
 ) -> MCPServer:
     """Build a server for one learner with only the allowed tools."""
+    with context.sessions() as session:
+        learning = [row.language for row in learners.get_learner(session, learner_id).languages]
     server = MCPServer(
         "language_coach_mcp",
         title="Language Coach",
         version=__version__,
-        instructions=INSTRUCTIONS,
+        instructions=INSTRUCTIONS.format(languages=", ".join(map(context.describe, learning))),
         log_level="WARNING",
     )
 
@@ -169,6 +171,7 @@ def create_server(
                     WeakSpot(
                         key=row.grammar_point.key,
                         title=row.grammar_point.title,
+                        level=row.grammar_point.cefr_level,
                         mastery=round(row.mastery, 2),
                     )
                     for row in progress.weak_grammar(session, learner_id, language)
@@ -271,6 +274,7 @@ def create_server(
                     collection=Collection(passage.document.collection),
                     key=passage.document.key,
                     title=passage.document.title,
+                    level=passage.document.cefr_level,
                     text=passage.document.text,
                     sources=[Citation.of(s) for s in sources.get(passage.document.id, [])],
                 )
@@ -402,10 +406,8 @@ def create_server(
     @server.prompt(title="Practice session")
     def practice_session(language: str) -> str:
         """Review your due words in a short conversation."""
-        pack = context.packs.get(language)
-        name = f"{pack.manifest.name} ({language})" if pack else language
         lines = [
-            f"Run a short {name} practice session with me.",
+            f"Run a short {context.describe(language)} practice session with me.",
             "1. Get my profile and 5 words to practise.",
             "2. For each word, show me an example sentence with the word left out and its "
             "translation. Wait for my answer before moving on.",

@@ -12,7 +12,7 @@ from langgraph.runtime import Runtime
 from langsmith import tracing_context
 from pydantic import BaseModel, Field
 
-from coach.agents.agent import Found
+from coach.agents.agent import Agent, Found
 from coach.agents.trace import Action, Trace
 from coach.agents.work import CODE, Work, to_json
 from coach.context import AppContext
@@ -27,6 +27,8 @@ from coach.services.model_settings import AgentRole
 
 MAX_DRAFTS = 2
 RECENT_MISTAKES = 6
+# How many words the Generation agent sees in a real sentence.
+WORDS_WITH_EXAMPLES = 4
 
 type Changes = dict[str, Any]
 
@@ -55,6 +57,8 @@ class MakeState(TypedDict):
     level: str
     words: list[dict[str, Any]]
     material: Material
+    # Real ones, so the Generation agent has natural language to go by.
+    sentences: list[str]
     draft: Draft | None
     drafts: int
     problems: list[str]
@@ -207,9 +211,14 @@ async def generation(state: MakeState, runtime: Runtime[Work]) -> Changes:
         f"Words to use where they fit: {', '.join(word['word'] for word in state['words'])}\n\n"
         f"Research:\n{to_json(state['material']['research'])}"
     )
-    if problems := state.get("problems"):
-        prompt += "\n\nYour last version was rejected. Fix this:\n- " + "\n- ".join(problems)
     async with work.agent(AgentRole.GENERATION) as agent:
+        sentences = state.get("sentences")
+        if sentences is None:
+            sentences = await _example_sentences(agent, work, state["words"])
+        if sentences:
+            prompt += f"\n\nReal {work.language_name} sentences, as examples:\n{to_json(sentences)}"
+        if problems := state.get("problems"):
+            prompt += "\n\nYour last version was rejected. Fix this:\n- " + "\n- ".join(problems)
         try:
             draft = await agent.write(
                 Draft,
@@ -222,7 +231,18 @@ async def generation(state: MakeState, runtime: Runtime[Work]) -> Changes:
         except LLMError as error:
             work.trace.add(agent.role, Action.BACKUP, "Couldn't write it", why=str(error))
             return {"draft": None, "drafts": MAX_DRAFTS}
-    return {"draft": draft, "drafts": number}
+    return {"draft": draft, "drafts": number, "sentences": sentences}
+
+
+async def _example_sentences(agent: Agent, work: Work, words: list[dict[str, Any]]) -> list[str]:
+    """One sentence for each of the first words, if the exercise needs any of the language."""
+    if not (work.exercise.has_reading or work.exercise.answers_in_language):
+        return []
+    found = [
+        await agent.call("coach_find_sentences", word_id=word["word_id"], limit=1)
+        for word in words[:WORDS_WITH_EXAMPLES]
+    ]
+    return [sentence["text"] for sentences in found for sentence in sentences]
 
 
 async def validate(state: MakeState, runtime: Runtime[Work]) -> Changes:

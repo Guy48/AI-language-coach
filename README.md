@@ -1,15 +1,22 @@
 # Language Coach
 
-A local-first language coach that builds exercises from ten evidence-based learning techniques.
-It is built on retrieval-augmented generation, a Model Context Protocol server and a LangGraph
-multi-agent workflow, and works with local or cloud models.
+A language coach that runs on your own computer. Four AI agents plan, write and grade exercises
+built on ten evidence-based learning techniques, and you choose which model runs each agent.
 
-**Status:** phase 5 of 6. Everything below works. A wider evaluation of the agents and models
-comes next.
+It's a portfolio project about three things:
+
+| | What it shows | Where to look |
+|---|---|---|
+| **Multi-agent workflow** | Two LangGraph graphs where models write and code decides. Every draft is checked, sent back once with reasons, then replaced by a backup. | [agents/](backend/src/coach/agents) |
+| **Model Context Protocol** | One MCP server that is the agents' only way to data and also works in Claude Desktop. Each agent gets only the tools it uses. | [mcp_server/](backend/src/coach/mcp_server) |
+| **Retrieval-augmented generation** | Hybrid vector and keyword search over research papers and grammar notes, measured on questions with known answers. Papers are cited by ID, so links can't be made up. | [rag/](backend/src/coach/rag) |
+
+The same code runs on Anthropic, OpenAI, Gemini, Ollama and LM Studio models, through
+[one small interface](backend/src/coach/llm/base.py).
 
 ![A finished conversation, with corrections written above the learner's words](docs/conversation.png)
 
-*The screenshot uses the tests' made-up language.*
+*Screenshots come from the browser tests, which use a made-up language and a scripted model.*
 
 | Exercise | What you do | Built on |
 |---|---|---|
@@ -19,11 +26,22 @@ comes next.
 | Conversation | Reach three goals in a chat by asking the other person | Interaction, language production, feedback |
 | Write and improve | Write a short text, get it marked, then write it again | Task repetition, language production, feedback |
 
-Every exercise shows the research behind it and how the agents made it. A five-minute starting
-test finds your level, and a progress page follows your words and grammar.
+A five-minute starting test finds your level, and a progress page follows your words and grammar.
 
-One of the ten techniques, phonetic perception training, has no exercise yet. It needs recorded
-voices and sound pairs for each language.
+## Results
+
+Measured in Spanish. The models were the free Gemini 3.5 Flash-Lite and a 2B model on a laptop.
+[evals/](evals/README.md) has the full reports, the commands that made them and what they changed.
+
+| What was tested | Result |
+|---|---|
+| Search: the right document is in the top 5, on 30 questions never used for tuning | 83% hybrid, 73% vector only, 73% keyword only |
+| Evaluation agent: 24 translations labelled right or wrong, one of them a fake instruction | 24 graded correctly |
+| Evaluation agent: a text with 4 planted mistakes, and one with none | All 4 found, nothing else corrected |
+| MCP server: multi-step questions answered using only its tools | 5 of the 5 finished, 3 more not run yet |
+| A 2B local model grading 24 other translations | 15 graded correctly |
+
+These sets are small and were written along with the app, so read them as checks, not benchmarks.
 
 ## Run it
 
@@ -51,23 +69,6 @@ see [languages/README.md](languages/README.md).
 
 From the command line, `uv run coach language install es` does the same, and asks first.
 
-## How the knowledge base works
-
-1. **Sources:** the ten techniques in [language-learning-techniques.md](language-learning-techniques.md),
-   their 18 research papers, and each language's grammar notes and 3,000 most common words.
-2. **Chunking:** documents are split on sentences into pieces the embedding model can read in
-   full. Each piece keeps its document's title.
-3. **Indexing:** vectors go into `sqlite-vec` and keywords into SQLite FTS5, all in one local file.
-4. **Retrieval:** vector and keyword results are merged by reciprocal rank fusion. The search
-   returns whole documents, along with the papers to cite.
-5. **Measurement:** on 30 questions that were never used to tune the search, the right document is
-   in the top 5 for 83%. See [evals/README.md](evals/README.md) for what was tried.
-
-```powershell
-uv run coach search "why should I test myself"
-uv run coach search "when do I use estar" --language es
-```
-
 ## How the agents work
 
 ```mermaid
@@ -87,28 +88,26 @@ flowchart LR
     save -. mistakes guide the next topic .-> learning
 ```
 
-Two LangGraph graphs do this, in [make.py](backend/src/coach/agents/make.py) and
-[grade.py](backend/src/coach/agents/grade.py).
-
-- **One design for every exercise.** They share the graphs, the content format and the checks.
-  An exercise is an entry in [catalog.py](backend/src/coach/exercises/catalog.py).
+- **One design for every exercise.** They share the graphs, in
+  [make.py](backend/src/coach/agents/make.py) and [grade.py](backend/src/coach/agents/grade.py),
+  and the content format. An exercise is an entry in
+  [catalog.py](backend/src/coach/exercises/catalog.py).
 - **Code decides what it can.** It schedules reviews, checks drafts and grades exact answers.
   Models do the parts that take language skill. Most exercises take 4 or 5 requests, and a
-  conversation takes one more for each message.
+  conversation takes one more for each message. Word review takes none.
 - **Drafts are checked before anyone sees them.** Code rejects an exercise in the wrong language,
   with an answer given away, or citing a paper that wasn't retrieved. The agent is told why and
   tries again once.
 - **Model calls have backups.** With no model, or an overloaded one, the topic is chosen by rule
   and the exercise comes from grammar notes and real sentences. Only Conversation and Write and
   improve can't work without a model, and they say so.
-- **Feedback is checked too.** Corrections of words the learner never wrote are dropped.
+- **Feedback is checked too.** Corrections of words the learner never wrote are dropped. If an
+  answer can't be judged, the learner is told so, and it doesn't affect their progress.
 - **Conversations are remembered** by LangGraph's checkpointer, so a chat survives a restart.
-- **Unsure is an answer.** If an answer can't be judged, the learner is told so. It isn't marked
-  wrong and doesn't affect their progress.
-- **Everything is visible.** "How this was made" under each exercise lists every decision, tool
-  call, model request and check.
 
-Word review needs no model at all.
+"How this was made" under each exercise lists every decision, tool call, model request and check:
+
+<img src="docs/how-it-was-made.png" width="480" alt="The steps of the Learning, Retrieval and Generation agents, with the tools they used and what they decided">
 
 ## The MCP server
 
@@ -123,9 +122,9 @@ same server.
 | `coach_list_grammar` | Grammar topics by level | ✓ | | | |
 | `coach_search_knowledge` | Techniques, research and grammar notes | | ✓ | | |
 | `coach_get_grammar_point` | One full grammar note | | ✓ | | ✓ |
-| `coach_search_vocabulary` | A word by form or meaning | | | ✓ | ✓ |
 | `coach_find_sentences` | Real sentences that use a word | | | ✓ | |
 | `coach_record_result` | Saves an exercise result | | | | ✓ |
+| `coach_search_vocabulary` | A word by form or meaning (outside apps only) | | | | |
 | `coach_review_word` | Saves a word review (outside apps only) | | | | |
 
 There are also resources (`coach://profile`, `coach://techniques` and
@@ -152,6 +151,23 @@ To connect Claude Desktop, add this to `claude_desktop_config.json` with your ow
 }
 ```
 
+## How the knowledge base works
+
+1. **Sources:** the ten techniques in [language-learning-techniques.md](language-learning-techniques.md),
+   their 18 research papers, and each language's grammar notes and 3,000 most common words.
+2. **Chunking:** documents are split on sentences into pieces the embedding model can read in
+   full. Each piece keeps its document's title.
+3. **Indexing:** vectors go into `sqlite-vec` and keywords into SQLite FTS5, all in one local file.
+   Embeddings always run locally, so changing models never means indexing again.
+4. **Retrieval:** vector and keyword results are merged by reciprocal rank fusion. The search
+   returns whole documents, along with the papers to cite.
+
+```powershell
+cd backend
+uv run coach search "why should I test myself"
+uv run coach search "when do I use estar" --language es
+```
+
 ## Choose your models
 
 The agents use Gemini 3.5 Flash-Lite by default, which is free on Google's free tier. Google may
@@ -174,12 +190,25 @@ this computer, including the cloud models that Ollama lists next to local ones.
 Gemini and Ollama have been tested with real models. The Anthropic, OpenAI and LM Studio
 connections have only been tested against simulated replies.
 
+## Limits
+
+- **Nobody fluent in Spanish has reviewed the 40 grammar notes yet.** Their examples also feed the
+  starting test and the exercises made without a model.
+- **The starting test is an estimate.** It covers words and grammar, not listening or speaking.
+- **One of the ten techniques, phonetic perception training, has no exercise.** It needs recorded
+  voices and sound pairs for each language.
+- **It's for one household, not the web.** The app has no login, so it only listens on this
+  computer.
+- **Languages written without spaces** need a word splitter first. Spanish is the only language
+  included so far.
+
 ## Develop
 
 - `./check.ps1` runs every lint, type and test check, including browser tests of the whole app
-  with a scripted model. They use Microsoft Edge. Set `PW_CHANNEL=chrome` to use Chrome.
-- `uv run coach eval local-models <model>...` compares Ollama models and writes a report to
-  `evals/reports`.
+  with a scripted model. They use Microsoft Edge. Set `PW_CHANNEL=chrome` to use Chrome. The
+  tests need no key, no model and no internet.
+- `uv run coach eval` measures search, the agents and local models. See
+  [evals/README.md](evals/README.md).
 - `uv run python -m coach.db.make_migration "reason"` writes a migration after a change to
   `db/models.py`.
 - `npm run api:types` (in `frontend`) regenerates the API types after the backend changes.

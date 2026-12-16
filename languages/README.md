@@ -17,7 +17,8 @@ that has a `language.yaml`. Nothing is downloaded until a learner picks the lang
    - `Common mistake: ... as in "soy en Madrid". The right form is "estoy en Madrid".` The
      starting test uses these too, so aim for at least four at each level. If the mistake would
      be right with another meaning, say which one: `as in "hablé" for "I will speak".`
-3. Optionally, add test questions in `<code>/retrieval_cases.yaml` to measure search quality.
+3. Optionally, add `<code>/retrieval_cases.yaml` to measure search quality and
+   `<code>/agent_cases.yaml` to test the agents. The Spanish ones show the format.
 4. Run `uv run pytest` in `backend`, which checks every language folder.
 
 The text splitter finds words by spaces and punctuation, so languages written without spaces,

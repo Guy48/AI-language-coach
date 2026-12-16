@@ -1,10 +1,12 @@
+from io import BytesIO, TextIOWrapper
+
 import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from coach import __version__
 from coach.api.app import create_app
-from coach.cli import main
+from coach.cli import allow_any_text, main
 from coach.config import REPO_DIR, Settings
 
 
@@ -37,3 +39,13 @@ def test_cli_version():
     result = CliRunner().invoke(main, ["version"])
     assert result.exit_code == 0
     assert result.output.strip() == __version__
+
+
+def test_output_never_crashes_on_a_character_windows_cannot_print(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    piped = TextIOWrapper(BytesIO(), encoding="cp1252")
+    monkeypatch.setattr("sys.stdout", piped)
+    allow_any_text()
+    print("✓ señor", file=piped, flush=True)
+    assert piped.buffer.getvalue().startswith(b"? se\xf1or")  # pyright: ignore[reportAttributeAccessIssue]

@@ -67,6 +67,12 @@ async def test_every_tool_explains_itself(ana: Client):
 
 
 @pytest.mark.anyio
+async def test_the_instructions_name_the_languages(context: AppContext):
+    async with Client(create_server(context, 2)) as beto:
+        assert "They are learning: Esperanto (eo), Esperanto (ido)." in (beto.instructions or "")
+
+
+@pytest.mark.anyio
 async def test_each_agent_only_has_its_own_tools(context: AppContext):
     for role, allowed in AGENT_TOOLS.items():
         assert allowed <= ALL, role
@@ -177,9 +183,8 @@ async def test_recording_a_result_updates_the_profile(ana: Client, context: AppC
             grammar=[{"grammar_key": "plural", "score": 0}],
         )
     profile = await call(ana, "coach_get_profile", language="eo")
-    assert [(weak["key"], weak["mastery"]) for weak in profile["weak_grammar"]] == [
-        ("plural", 0.17)
-    ]
+    [weak] = profile["weak_grammar"]
+    assert (weak["key"], weak["level"], weak["mastery"]) == ("plural", "A1", 0.17)
     history = await call(ana, "coach_get_history", language="eo", limit=1)
     assert history[0]["mistakes"][0]["grammar_key"] == "plural"
     assert history[0]["feedback"] == "Remember the ending."

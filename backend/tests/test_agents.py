@@ -23,8 +23,10 @@ from coach.llm.base import (
     ToolCall,
     UserMessage,
 )
+from coach.mcp_server.server import AGENT_TOOLS
 from coach.services import knowledge, progress, vocabulary
 from coach.services.errors import AlreadyAnsweredError, WrongAnswerCountError
+from coach.services.model_settings import AgentRole
 from tests.scripted_provider import ScriptedProvider
 
 pytestmark = pytest.mark.anyio
@@ -116,6 +118,7 @@ async def test_the_agents_work_together(context: AppContext, use: Use):
     }
     assert "Add -j to make a noun plural" in str(writing.messages)
     assert "li-sun-2024" in str(writing.messages), "the research reaches the writer"
+    assert "Real Esperanto sentences" in str(writing.messages)
     assert not learning.tools and not writing.tools
 
     assert [step.agent for step in trace.steps if step.action == "model"] == [
@@ -175,6 +178,14 @@ async def test_there_is_always_an_exercise_even_without_a_model(context: AppCont
     assert len(content.tasks) == 3
     backups = [step.agent for step in trace.steps if step.action == "backup"]
     assert backups == ["learning", "retrieval", "generation", "code"]
+
+
+async def test_no_agent_has_a_tool_it_never_uses(context: AppContext):
+    """Without a model, code makes every lookup an agent can need."""
+    _, _, trace = await make(context)
+    for role in (AgentRole.LEARNING, AgentRole.RETRIEVAL, AgentRole.GENERATION):
+        used = {s.summary for s in trace.steps if s.agent == role and s.action == "tool"}
+        assert used == AGENT_TOOLS[role]
 
 
 async def test_a_topic_that_does_not_exist_is_ignored(context: AppContext, use: Use):

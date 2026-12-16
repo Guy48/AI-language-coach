@@ -25,6 +25,11 @@ class AppContext:
     installation: InstallContext
     installer: Installer
 
+    def describe(self, language: str) -> str:
+        """A language's name and code, like "Spanish (es)"."""
+        pack = self.packs.get(language)
+        return f"{pack.manifest.name} ({language})" if pack else language
+
 
 @asynccontextmanager
 async def open_context(

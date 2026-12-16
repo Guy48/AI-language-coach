@@ -2,8 +2,11 @@
 
 import asyncio
 import json
+import sys
 from contextlib import suppress
 from datetime import date
+from enum import StrEnum
+from io import TextIOWrapper
 from typing import Annotated
 
 import typer
@@ -13,7 +16,7 @@ from coach import __version__
 from coach.api.app import create_app
 from coach.config import get_settings
 from coach.context import open_context
-from coach.evaluation import local_models, retrieval
+from coach.evaluation import agents, local_models, retrieval
 from coach.languages.download import DownloadError
 from coach.languages.install import install, needed_downloads
 from coach.languages.pack import get_pack
@@ -29,13 +32,22 @@ from coach.services import knowledge, learners
 from coach.services.errors import NotFoundError, NotReadyError
 from coach.services.model_settings import ModelChoice
 
-main = typer.Typer(no_args_is_help=True, help="AI language coach.")
+main = typer.Typer(no_args_is_help=True)
 key_commands = typer.Typer(no_args_is_help=True, help="Manage API keys for cloud providers.")
 main.add_typer(key_commands, name="key")
 language_commands = typer.Typer(no_args_is_help=True, help="Manage the languages to learn.")
 main.add_typer(language_commands, name="language")
 eval_commands = typer.Typer(no_args_is_help=True, help="Measure quality.")
 main.add_typer(eval_commands, name="eval")
+
+
+@main.callback()
+def allow_any_text() -> None:
+    """AI language coach."""
+    # Windows can't print every character to a file or another program. Better a "?" than a crash.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, TextIOWrapper):
+            stream.reconfigure(errors="replace")
 
 
 def _fail(error: Exception) -> typer.Exit:
@@ -263,6 +275,87 @@ def eval_retrieval(language: str = "es") -> None:
     try:
         asyncio.run(run())
     except (NotFoundError, NotReadyError) as error:
+        raise _fail(error) from error
+
+
+class AgentEvaluation(StrEnum):
+    TOOLS = "tools"
+    GRADING = "grading"
+    EXERCISES = "exercises"
+
+
+AGENT_EVALUATIONS = {
+    AgentEvaluation.TOOLS: (
+        "Questions answered with the MCP tools",
+        agents.answer_questions,
+        agents.questions_to_markdown,
+    ),
+    AgentEvaluation.GRADING: (
+        "Grading by the Evaluation agent",
+        agents.grade_answers,
+        agents.grading_to_markdown,
+    ),
+    AgentEvaluation.EXERCISES: (
+        "Exercises made by the agents",
+        agents.make_exercises,
+        agents.exercises_to_markdown,
+    ),
+}
+
+
+@eval_commands.command("agents")
+def eval_agents(
+    what: AgentEvaluation,
+    language: str = "es",
+    max_requests: Annotated[int, typer.Option(help="Stop after this many requests.")] = 25,
+    pause: Annotated[float, typer.Option(help="Seconds to wait between requests.")] = 5,
+    model: Annotated[
+        str | None, typer.Option(help="Use this for every agent, such as ollama/qwen3.5:2b.")
+    ] = None,
+) -> None:
+    """Test the agents with the models chosen in Settings, on a copy of your data."""
+    settings = get_settings()
+    title, run_cases, to_markdown = AGENT_EVALUATIONS[what]
+    choice = None
+    if model:
+        provider, _, name = model.partition("/")
+        if provider not in PROVIDERS or not name:
+            raise typer.BadParameter("Write it as provider/model, such as ollama/qwen3.5:2b")
+        choice = ModelChoice(provider, name)
+    path = settings.evals_dir / "reports" / f"{what}-{language}.md"
+
+    async def run() -> None:
+        secrets = KeyringSecrets()
+        async with open_context(settings, secrets) as context:
+            pack = get_pack(context.packs, language)
+            with context.sessions() as session:
+                if language not in knowledge.installed_languages(session):
+                    raise NotReadyError(f"Install {pack.manifest.name} first.")
+        cases = agents.load_cases(pack.folder / "agent_cases.yaml")
+        async with agents.open_lab(
+            settings,
+            secrets,
+            language,
+            cases.learner,
+            limit=max_requests,
+            pause=pause,
+            choice=choice,
+        ) as lab:
+            results, stopped = await agents.collect(run_cases(lab, cases), typer.echo)
+            with lab.context.sessions() as session:
+                usage = agents.describe_usage(session)
+        if stopped:
+            usage += f" The run stopped early: {stopped}"
+        typer.echo(usage)
+        if results:
+            heading = f"# {title}: {pack.manifest.name}\n\nRun on {date.today()}. {usage}\n\n"
+            report = heading + to_markdown(results, cases) + "\n"
+            path.write_text(report, encoding="utf-8", newline="\n")
+            typer.echo(f"Report written to {path}")
+
+    try:
+        asyncio.run(run())
+    except (FileNotFoundError, NotFoundError, NotReadyError) as error:
         raise _fail(error) from error
 
 
