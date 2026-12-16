@@ -1,9 +1,14 @@
-import { useExerciseTypes, useRun, useStartExercise } from '../api/queries'
-import { Button } from './Button'
+import {
+  useExerciseTypes,
+  useRun,
+  useStartExercise,
+  type ExerciseType,
+  type Step,
+} from '../api/queries'
 import { Exercise } from './Exercise'
-import { Steps } from './Steps'
+import { ExitLink } from './ExitLink'
 
-/** Pick an exercise, watch it being made, then do it. */
+/** Pick an exercise, wait while it is made, then do it. */
 export function Practice({ learnerId, language }: { learnerId: number; language: string }) {
   const types = useExerciseTypes()
   const start = useStartExercise(learnerId)
@@ -24,34 +29,76 @@ export function Practice({ learnerId, language }: { learnerId: number; language:
     )
   }
   if (start.isPending || (start.isSuccess && !problem)) {
-    return (
-      <section className="sheet space-y-4">
-        <h2 className="text-2xl">Making your exercise</h2>
-        <p role="status">This takes a few seconds, or a few minutes with a local model.</p>
-        <Steps steps={run.data?.steps ?? []} />
-      </section>
-    )
+    return <Loading steps={run.data?.steps ?? []} />
   }
   return (
-    <section className="sheet space-y-6">
-      <h2 className="text-2xl">Choose an exercise</h2>
+    <section className="space-y-6">
+      <h2 className="text-3xl">What would you like to practise?</h2>
       {problem && <p role="alert">{problem}</p>}
-      <ul className="divide-y divide-rule">
+      <ul className="space-y-4">
         {types.data?.map((item) => (
-          <li key={item.key} className="flex flex-wrap items-center gap-4 py-4">
-            <div className="flex-1 basis-72">
-              <h3 className="text-lg">{item.name}</h3>
-              <p>{item.summary}</p>
-              <p className="text-soft">
-                {item.uses_agents ? 'Made for you by the agents.' : 'Ready at once, without AI.'}
-              </p>
-            </div>
-            <Button onClick={() => start.mutate({ language, type: item.key })}>
-              Start<span className="sr-only"> {item.name.toLowerCase()}</span>
-            </Button>
-          </li>
+          <Choice
+            key={item.key}
+            type={item}
+            onStart={() => start.mutate({ language, type: item.key })}
+          />
         ))}
       </ul>
+    </section>
+  )
+}
+
+function Choice({ type, onStart }: { type: ExerciseType; onStart: () => void }) {
+  return (
+    <li
+      data-exercise={type.key}
+      className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl bg-tint p-6 sm:p-8"
+    >
+      <div className="flex-1 basis-80 space-y-2">
+        <h3 className="text-2xl text-accent">{type.name}</h3>
+        <p>{type.summary}</p>
+        <p className="text-sm">
+          <strong>Why it works:</strong> {type.evidence}
+          {type.source && (
+            <>
+              {' '}
+              <a className="link" href={type.source.url} target="_blank" rel="noreferrer">
+                {type.source.authors} ({type.source.year})
+              </a>
+            </>
+          )}
+        </p>
+      </div>
+      <button type="button" className="button" onClick={onStart}>
+        Start<span className="sr-only"> {type.name.toLowerCase()}</span>
+      </button>
+    </li>
+  )
+}
+
+/** The agents work in this order, which tells how far along the exercise is. */
+const ORDER = ['learning', 'retrieval', 'generation', 'code']
+
+function Loading({ steps }: { steps: Step[] }) {
+  const agent = steps.at(-1)?.agent ?? ''
+  const share = (ORDER.indexOf(agent) + 1.5) / (ORDER.length + 1)
+  return (
+    <section className="space-y-6">
+      <ExitLink />
+      <div className="panel space-y-5 py-14 text-center">
+        <p className="text-xl font-semibold">Making your exercise</p>
+        <div
+          role="progressbar"
+          aria-label="Making your exercise"
+          aria-valuenow={Math.round(share * 100)}
+          className="mx-auto h-3 max-w-md overflow-hidden rounded-full bg-line"
+        >
+          <div
+            className="h-full rounded-full bg-brand transition-[width] duration-700 motion-reduce:transition-none"
+            style={{ width: `${share * 100}%` }}
+          />
+        </div>
+      </div>
     </section>
   )
 }

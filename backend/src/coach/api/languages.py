@@ -24,6 +24,8 @@ class LanguageOut(BaseModel):
     code: str
     name: str
     native_name: str
+    # With {name} where the learner's name goes.
+    greeting: str
     installed: bool
     # What installing it now would fetch.
     downloads: list[Download]
@@ -45,6 +47,7 @@ def list_languages(context: Context) -> list[LanguageOut]:
             code=pack.code,
             name=pack.name,
             native_name=pack.native_name,
+            greeting=pack.greeting,
             installed=pack.code in installed,
             downloads=context.installer.needed_downloads(pack),
             installation=context.installer.statuses.get(pack.code),  # pyright: ignore[reportArgumentType]

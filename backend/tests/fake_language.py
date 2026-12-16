@@ -90,6 +90,7 @@ def write_pack(folder: Path, server: FakeServer, code: str = "eo") -> None:
     manifest = {
         "name": "Esperanto",
         "native_name": "Esperanto",
+        "greeting": "Saluton, {name}!",
         "vocabulary_size": 4,
         "downloads": {
             name: {

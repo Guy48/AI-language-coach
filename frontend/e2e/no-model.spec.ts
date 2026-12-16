@@ -7,6 +7,7 @@ test('without a model there is still an exercise', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByRole('button', { name: /Agree and download/ }).click()
 
+  await page.getByRole('link', { name: 'Start practising' }).click()
   await page.getByRole('button', { name: 'Start grammar practice' }).click()
   await page.getByLabel(/A cat is big/).fill('Kato estas granda')
   await page.getByRole('button', { name: 'Check answers' }).click()

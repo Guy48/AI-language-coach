@@ -32,7 +32,8 @@ class ExerciseTypeOut(BaseModel):
     key: str
     name: str
     summary: str
-    uses_agents: bool
+    evidence: str
+    source: SourceOut | None
     techniques: list[TechniqueOut]
 
 
@@ -90,12 +91,15 @@ class ResultOut(BaseModel):
 def list_exercise_types(context: Context) -> list[ExerciseTypeOut]:
     with context.sessions() as session:
         techniques = {t.key: t for t in knowledge.list_techniques(session)}
+        wanted = [item.source_id for item in CATALOG.values()]
+        papers = {source.id: source for source in knowledge.get_sources(session, wanted)}
     return [
         ExerciseTypeOut(
             key=item.key,
             name=item.name,
             summary=item.summary,
-            uses_agents=bool(item.brief),
+            evidence=item.evidence,
+            source=papers.get(item.source_id),  # pyright: ignore[reportArgumentType]
             techniques=[
                 TechniqueOut.model_validate(techniques[key])
                 for key in item.techniques

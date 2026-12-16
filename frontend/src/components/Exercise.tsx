@@ -4,6 +4,7 @@ import {
   type ExerciseType,
   type Step,
 } from '../api/queries'
+import { ExitLink } from './ExitLink'
 import { Papers } from './Papers'
 import { Questions } from './Questions'
 import { Steps } from './Steps'
@@ -25,11 +26,12 @@ export function Exercise({
   const answer = useAnswer(learnerId, exercise.id)
 
   return (
-    <article className="sheet space-y-8">
-      <header className="space-y-4">
-        <h2 className="text-3xl">{type.name}</h2>
-        {exercise.reason && <p className="max-w-prose">{exercise.reason}</p>}
-        <p className="max-w-prose text-lg whitespace-pre-line">{exercise.intro}</p>
+    <article data-exercise={type.key} className="space-y-6">
+      <ExitLink />
+      <header className="space-y-4 rounded-3xl bg-tint p-6 sm:p-8">
+        <h2 className="text-3xl text-accent">{type.name}</h2>
+        {exercise.reason && <p>{exercise.reason}</p>}
+        <p className="text-lg font-medium whitespace-pre-line">{exercise.intro}</p>
       </header>
 
       <Questions
@@ -41,10 +43,10 @@ export function Exercise({
         onDone={onDone}
       />
 
-      <div className="space-y-4 border-t border-rule pt-6">
+      <div className="space-y-4 px-2">
         <details>
-          <summary className="font-bold">Why this works</summary>
-          <div className="max-w-prose space-y-5 pt-4">
+          <summary className="font-semibold">Why this works</summary>
+          <div className="space-y-5 pt-4">
             {exercise.tip && (
               <div>
                 <p>{exercise.tip}</p>
@@ -61,7 +63,7 @@ export function Exercise({
           </div>
         </details>
         <details>
-          <summary className="font-bold">How this was made</summary>
+          <summary className="font-semibold">How this was made</summary>
           <Steps steps={answer.data?.steps ?? steps} />
         </details>
       </div>

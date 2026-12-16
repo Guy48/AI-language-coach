@@ -12,7 +12,7 @@
     "e2e": "npm run build && playwright test"
   },
   "dependencies": {
-    "@fontsource/andika": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@tanstack/react-query": "^5.108.7",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",

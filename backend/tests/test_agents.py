@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+from coach.agents.ask import NOT_COVERED, ask
 from coach.agents.grade import grade_exercise
 from coach.agents.make import make_exercise, plan_by_rule
 from coach.agents.trace import Trace
@@ -91,6 +92,14 @@ async def test_a_bad_draft_is_sent_back_with_reasons(
     _, content, _ = await make(context)
     assert len(content.tasks) == 3 and content.source_ids == ["li-sun-2024"]
     assert complaint in models.prompts[-1]
+
+
+@pytest.mark.parametrize("label", ["Translate: ", "translate into Esperanto: ", ""])
+async def test_the_label_is_never_doubled(context: AppContext, models: FakeModels, label: str):
+    tasks = [task | {"question": label + task["question"]} for task in DRAFT["tasks"]]
+    models.replies = [PLAN, LOOKUPS, FOUND_IT, DRAFT | {"tasks": tasks}]
+    _, content, _ = await make(context)
+    assert content.tasks[0].prompt == "Translate: A cat is big."
 
 
 async def test_two_bad_drafts_fall_back_to_the_grammar_note(
@@ -222,3 +231,27 @@ async def test_a_failing_model_never_hides_what_was_found(context: AppContext, m
     assert len(tools) == 3, "nothing was looked up twice"
     errors = [step.detail["error"] for step in trace.steps if "error" in step.detail]
     assert errors == [str(ModelError("There is no model."))]
+
+
+# --- Answering questions ---------------------------------------------------------------------
+
+
+async def test_an_answer_comes_with_the_notes_behind_it(context: AppContext, models: FakeModels):
+    models.replies = [{"answer": "Add -j.", "used": ["plural", "made-up"]}]
+    answer, passages = await ask(context, ANA, "eo", "How do I make a noun plural?")
+    assert answer == "Add -j."
+    assert [passage["key"] for passage in passages] == ["plural"]
+    assert "Add -j to make a noun plural" in models.prompts[0], "the model sees the notes"
+
+
+async def test_an_answer_without_a_note_behind_it_is_not_shown(
+    context: AppContext, models: FakeModels
+):
+    models.replies = [{"answer": "The capital of France is Paris.", "used": []}]
+    assert await ask(context, ANA, "eo", "What is the capital of France?") == (NOT_COVERED, [])
+
+
+async def test_without_a_model_the_closest_notes_are_shown(context: AppContext):
+    answer, passages = await ask(context, ANA, "eo", "How do I make a noun plural?")
+    assert answer == ""
+    assert "plural" in [passage["key"] for passage in passages]

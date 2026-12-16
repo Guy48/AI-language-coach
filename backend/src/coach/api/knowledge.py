@@ -1,13 +1,11 @@
-"""Searching the knowledge base."""
+"""Asking questions about grammar and about how to learn."""
 
-from typing import Annotated
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict, Field
 
-from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict
-
+from coach.agents.ask import ask
 from coach.api.context import Context
-from coach.rag.search import search
-from coach.services import knowledge
+from coach.services import knowledge, learners
 
 router = APIRouter(tags=["knowledge"])
 
@@ -30,24 +28,37 @@ class PassageOut(BaseModel):
     sources: list[SourceOut]
 
 
-@router.get("/knowledge/search")
-def search_knowledge(
-    context: Context,
-    question: Annotated[str, Query(min_length=1, max_length=500)],
-    language: str,
-    limit: Annotated[int, Query(ge=1, le=20)] = 3,
-) -> list[PassageOut]:
+class QuestionIn(BaseModel):
+    language: str
+    question: str = Field(min_length=1, max_length=500)
+
+
+class AnswerOut(BaseModel):
+    # Empty when no model could answer. The passages are then the closest ones.
+    answer: str
+    passages: list[PassageOut]
+
+
+@router.post("/learners/{learner_id}/questions")
+async def ask_question(learner_id: int, body: QuestionIn, context: Context) -> AnswerOut:
     with context.sessions() as session:
-        found = search(session, context.embedder, question, language=language, limit=limit)
-        return [
-            PassageOut(
-                key=document.key,
-                title=document.title,
-                text=document.text,
-                sources=[
-                    SourceOut.model_validate(source)
-                    for source in knowledge.sources_of(session, document)
-                ],
-            )
-            for document in found
-        ]
+        learners.get_level(session, learner_id, body.language)
+    answer, passages = await ask(context, learner_id, body.language, body.question)
+    with context.sessions() as session:
+        return AnswerOut(
+            answer=answer,
+            passages=[
+                PassageOut(
+                    key=passage["key"],
+                    title=passage["title"],
+                    text=passage["text"],
+                    sources=[
+                        SourceOut.model_validate(source)
+                        for source in knowledge.get_sources(
+                            session, [source["source_id"] for source in passage["sources"]]
+                        )
+                    ],
+                )
+                for passage in passages
+            ],
+        )

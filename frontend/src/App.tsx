@@ -1,34 +1,52 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 import { useLanguages, useLearners } from './api/queries'
+import { Ask } from './components/Ask'
 import { Home } from './components/Home'
+import { InstallLanguage } from './components/InstallLanguage'
+import { Practice } from './components/Practice'
 import { Welcome } from './components/Welcome'
 
-const PAGES = { practise: 'Practise', ask: 'Ask' }
-export type Page = keyof typeof PAGES
+const TABS = { home: 'Home', practise: 'Practise', ask: 'Ask' }
+
+/** The tab is part of the address, so the browser's back button works too. */
+function useTab() {
+  const hash = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener('hashchange', onChange)
+      return () => window.removeEventListener('hashchange', onChange)
+    },
+    () => window.location.hash.slice(1),
+  )
+  return hash in TABS ? hash : 'home'
+}
 
 export default function App() {
-  const [page, setPage] = useState<Page>('practise')
+  const tab = useTab()
   const learners = useLearners()
   const languages = useLanguages()
   const learner = learners.data?.[0]
+  const [chosen, setChosen] = useState<string>()
+  const code = chosen ?? learner?.languages[0].language
+  const language = languages.data?.find((item) => item.code === code)
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-16">
-      <header className="flex flex-wrap items-baseline gap-6 py-6">
-        <h1 className="mr-auto text-xl">Language Coach</h1>
+    <div className="mx-auto max-w-3xl px-4 pb-16">
+      <header className="flex flex-wrap items-center justify-between gap-4 py-6">
+        <h1 className="text-xl">Language Coach</h1>
         {learner && (
-          <nav aria-label="Pages" className="flex gap-6">
-            {(Object.keys(PAGES) as Page[]).map((key) => (
-              <button
+          <nav aria-label="Main" className="flex gap-1 rounded-full bg-surface p-1">
+            {Object.entries(TABS).map(([key, name]) => (
+              <a
                 key={key}
-                type="button"
-                aria-current={key === page ? 'page' : undefined}
-                className={key === page ? 'highlighted font-bold' : 'hover:underline'}
-                onClick={() => setPage(key)}
+                href={`#${key}`}
+                aria-current={key === tab ? 'page' : undefined}
+                className={`rounded-full px-5 py-2 font-semibold ${
+                  key === tab ? 'bg-brand text-on-brand' : 'text-soft hover:text-ink'
+                }`}
               >
-                {PAGES[key]}
-              </button>
+                {name}
+              </a>
             ))}
           </nav>
         )}
@@ -41,10 +59,21 @@ export default function App() {
             Can’t reach the server. Start it with <code>uv run coach serve</code> in the backend
             folder.
           </p>
-        ) : learner ? (
-          <Home learner={learner} languages={languages.data} page={page} />
-        ) : (
+        ) : !learner || !language ? (
           <Welcome languages={languages.data} />
+        ) : tab === 'home' ? (
+          <Home
+            learner={learner}
+            language={language}
+            languages={languages.data}
+            onLanguage={setChosen}
+          />
+        ) : !language.installed ? (
+          <InstallLanguage language={language} />
+        ) : tab === 'practise' ? (
+          <Practice learnerId={learner.id} language={language.code} />
+        ) : (
+          <Ask learnerId={learner.id} language={language.code} />
         )}
       </main>
     </div>

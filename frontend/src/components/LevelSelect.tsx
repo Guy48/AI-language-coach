@@ -15,8 +15,8 @@ export function LevelSelect({
   onChange: (level: Level) => void
 }) {
   return (
-    <label className="flex flex-wrap items-center gap-2">
-      <span className="font-bold">Your level</span>
+    <label className="flex flex-wrap items-center gap-3">
+      <span className="font-semibold">Your level</span>
       <select
         className="field"
         value={value}

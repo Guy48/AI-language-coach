@@ -8,6 +8,9 @@ class ExerciseType:
     key: str
     name: str
     summary: str
+    # Why it works, in one sentence, and the paper that says so.
+    evidence: str
+    source_id: str
     # Keys of the learning techniques it is built on, most important first.
     techniques: tuple[str, ...]
     # What the Generation agent is asked to write. Empty when code makes the exercise.
@@ -21,6 +24,10 @@ WORD_REVIEW = ExerciseType(
     key="word_review",
     name="Word review",
     summary="Type the missing words in real sentences.",
+    evidence=(
+        "Spacing out your reviews has a medium-to-large effect on learning, across 48 experiments."
+    ),
+    source_id="kim-webb-2022",
     techniques=(
         "spaced-repetition",
         "active-recall",
@@ -32,15 +39,17 @@ GRAMMAR_PRACTICE = ExerciseType(
     key="grammar_practice",
     name="Grammar practice",
     summary="Read a short rule, then translate sentences that use it.",
+    evidence="Learning a rule directly works well, according to 28 studies with 3,754 learners.",
+    source_id="li-sun-2024",
     techniques=("explicit-instruction", "active-language-production", "corrective-feedback"),
     teaches_grammar=True,
     task_label="Translate: ",
     brief=(
         "intro: explain the rule in at most 80 plain English words, with one example that is "
         "not used in the tasks.\n"
-        "tasks: 4 short English sentences to translate, easiest first. Every translation must "
-        "need the rule. In `answers`, give each correct translation a learner might write, the "
-        "most natural first."
+        "tasks: 4 short English sentences to translate, easiest first. Each question is only the "
+        "sentence. Every translation must need the rule. In `answers`, give each correct "
+        "translation a learner might write, the most natural first."
     ),
 )
 
@@ -48,6 +57,10 @@ READING = ExerciseType(
     key="reading",
     name="Read and understand",
     summary="Read a short text with words you're learning, then answer questions.",
+    evidence=(
+        "Reading a lot improves vocabulary, understanding and motivation, a 2025 review found."
+    ),
+    source_id="sangers-2025",
     techniques=(
         "comprehensible-input",
         "repeated-exposure-in-different-contexts",

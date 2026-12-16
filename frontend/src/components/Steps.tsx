@@ -19,7 +19,7 @@ const ACTIONS: Record<Step['action'], string> = {
 /** What each agent did, in order. */
 export function Steps({ steps }: { steps: Step[] }) {
   return (
-    <ol className="max-w-prose space-y-1 pt-2">
+    <ol className="space-y-1 pt-2">
       {steps.map((step, index) => (
         <li key={index}>
           {step.agent !== steps[index - 1]?.agent && (
@@ -40,13 +40,19 @@ function Detail({ detail }: { detail: Step['detail'] }) {
   const lines = Object.entries(detail).filter(([, value]) => value)
   if (lines.length === 0) return null
   return (
-    <div className="border-l-2 border-rule pl-3 text-sm break-words whitespace-pre-line text-soft">
-      {lines
-        .map(([name, value]) => {
-          const text = typeof value === 'string' ? value : JSON.stringify(value)
-          return `${name.replaceAll('_', ' ')}: ${text}`
-        })
-        .join('\n')}
+    <div className="border-l-2 border-line pl-3 text-sm break-words whitespace-pre-line text-soft">
+      {lines.map(([name, value]) => `${name.replaceAll('_', ' ')}: ${toText(value)}`).join('\n')}
     </div>
   )
+}
+
+/** Lists a tool's arguments as plain text. */
+function toText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return JSON.stringify(value)
+  }
+  return Object.entries(value)
+    .map(([name, item]) => `${name} = ${toText(item)}`)
+    .join(', ')
 }

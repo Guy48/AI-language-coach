@@ -12,6 +12,7 @@ export type ExerciseType = Schemas['ExerciseTypeOut']
 export type Exercise = Schemas['ExerciseOut']
 export type Step = Schemas['StepOut']
 export type Verdict = Schemas['Verdict']
+export type Progress = Schemas['ProgressOut']
 
 const api = createClient<paths>()
 
@@ -77,12 +78,27 @@ export function useInstallLanguage() {
   })
 }
 
-export function useSearch(question: string, language: string) {
+export function useProgress(learnerId: number, language: string) {
   return useQuery({
-    queryKey: ['search', question, language],
+    queryKey: ['progress', language],
     queryFn: () =>
-      unwrap(api.GET('/api/knowledge/search', { params: { query: { question, language } } })),
-    enabled: question !== '',
+      unwrap(
+        api.GET('/api/learners/{learner_id}/languages/{language}/progress', {
+          params: { path: { learner_id: learnerId, language } },
+        }),
+      ),
+  })
+}
+
+export function useAsk(learnerId: number, language: string) {
+  return useMutation({
+    mutationFn: (question: string) =>
+      unwrap(
+        api.POST('/api/learners/{learner_id}/questions', {
+          params: { path: { learner_id: learnerId } },
+          body: { language, question },
+        }),
+      ),
   })
 }
 

@@ -3,8 +3,8 @@
 Each language is a folder named after its two or three letter code. The app offers every folder
 that has a `language.yaml`. Nothing is downloaded until a learner picks the language and agrees.
 
-1. Copy `es/language.yaml` to `<code>/language.yaml` and change the names and addresses. These
-   sources use the same format for every language:
+1. Copy `es/language.yaml` to `<code>/language.yaml` and change the names, the greeting and the
+   addresses. These sources use the same format for every language:
    - **Word frequencies:** [FrequencyWords](https://github.com/hermitdave/FrequencyWords), about
      60 languages, two-letter codes
    - **Dictionary:** [Kaikki](https://kaikki.org/dictionary/), under the language's English name

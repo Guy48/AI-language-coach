@@ -1,5 +1,6 @@
 name: Spanish
 native_name: Español
+greeting: ¡Hola, {name}!
 vocabulary_size: 3000
 
 # The app shows this list and asks before downloading anything.

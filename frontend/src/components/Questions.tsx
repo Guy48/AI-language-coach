@@ -1,11 +1,10 @@
 import { useState } from 'react'
 
 import type { Exercise, Verdict } from '../api/queries'
-import { Button } from './Button'
 
 const GAP = '____'
 
-/** Short answers, marked in the margin once they're checked. */
+/** Short answers, each marked once they're checked. */
 export function Questions({
   exercise,
   verdicts,
@@ -26,7 +25,7 @@ export function Questions({
 
   return (
     <form
-      className="space-y-8"
+      className="panel space-y-8"
       onSubmit={(event) => {
         event.preventDefault()
         onSubmit(answers)
@@ -42,7 +41,7 @@ export function Questions({
           ) : (
             <input
               aria-label={task.prompt}
-              className={after === undefined ? 'field block w-full max-w-prose' : 'gap'}
+              className={after === undefined ? 'field block w-full' : 'gap'}
               value={answers[index]}
               onChange={(event) => setAnswers(answers.with(index, event.target.value))}
               maxLength={1000}
@@ -51,24 +50,26 @@ export function Questions({
             />
           )
           return (
-            <li key={index}>
-              <div className="in-margin">
+            <li key={index} className="grid grid-cols-[2rem_1fr] gap-2">
+              <div className="font-bold text-soft">
                 {verdict ? <Mark correct={verdict.correct} /> : index + 1}
               </div>
-              {after === undefined ? (
-                <div className="space-y-2">
-                  <p className="font-bold">{task.prompt}</p>
-                  {answer}
-                </div>
-              ) : (
-                <p className="text-xl leading-loose">
-                  {before}
-                  {answer}
-                  {after}
-                </p>
-              )}
-              {task.hint && <p className="whitespace-pre-line text-soft">{task.hint}</p>}
-              {verdict?.explanation && <p className="max-w-prose">{verdict.explanation}</p>}
+              <div className="space-y-2">
+                {after === undefined ? (
+                  <>
+                    <p className="font-semibold">{task.prompt}</p>
+                    {answer}
+                  </>
+                ) : (
+                  <p className="text-xl">
+                    {before}
+                    {answer}
+                    {after}
+                  </p>
+                )}
+                {task.hint && <p className="whitespace-pre-line text-soft">{task.hint}</p>}
+                {verdict?.explanation && <p>{verdict.explanation}</p>}
+              </div>
             </li>
           )
         })}
@@ -77,16 +78,21 @@ export function Questions({
       {checking && <p role="status">Checking your answers…</p>}
       {problem && <p role="alert">{problem}</p>}
       {verdicts ? (
-        <div className="flex flex-wrap items-center gap-6">
-          <p role="status" className="text-xl font-bold">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <p role="status" className="mr-auto text-xl font-bold">
             You got {right} of {verdicts.length} right.
           </p>
-          <Button onClick={onDone}>Choose the next exercise</Button>
+          <a href="#home" className="link font-semibold">
+            Back to home
+          </a>
+          <button type="button" className="button" onClick={onDone}>
+            Next exercise
+          </button>
         </div>
       ) : (
-        <Button type="submit" disabled={checking}>
+        <button type="submit" className="button" disabled={checking}>
           Check answers
-        </Button>
+        </button>
       )}
     </form>
   )
@@ -95,9 +101,9 @@ export function Questions({
 /** The learner's answer. If it needs correcting, the right one is written above it. */
 function Corrected({ answer, verdict }: { answer: string; verdict: Verdict }) {
   const { correct, expected } = verdict
-  if (correct) return <span className="font-bold text-tick">{expected}</span>
+  if (correct) return <span className="font-bold text-good">{expected}</span>
   if (correct === null) return <span>{`${answer} (example answer: ${expected})`}</span>
-  if (!answer.trim()) return <span className="font-bold text-pencil">{expected}</span>
+  if (!answer.trim()) return <span className="font-bold text-bad">{expected}</span>
   return (
     <ruby className="corrected">
       <del>{answer}</del>
@@ -107,15 +113,15 @@ function Corrected({ answer, verdict }: { answer: string; verdict: Verdict }) {
 }
 
 const MARKS = {
-  right: { sign: '✓', label: 'Correct', color: 'text-tick' },
-  wrong: { sign: '✗', label: 'Not quite', color: 'text-pencil' },
+  right: { sign: '✓', label: 'Correct', color: 'text-good' },
+  wrong: { sign: '✗', label: 'Not quite', color: 'text-bad' },
   unsure: { sign: '?', label: 'Not checked', color: 'text-soft' },
 }
 
 function Mark({ correct }: { correct: boolean | null }) {
   const mark = MARKS[correct === null ? 'unsure' : correct ? 'right' : 'wrong']
   return (
-    <span className={`text-2xl leading-none font-bold ${mark.color}`}>
+    <span className={`text-xl ${mark.color}`}>
       <span aria-hidden>{mark.sign}</span>
       <span className="sr-only">{mark.label}</span>
     </span>

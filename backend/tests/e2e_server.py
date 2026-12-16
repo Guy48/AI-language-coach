@@ -62,6 +62,8 @@ class ScriptedModels(FakeModels):
             reply = {"focus": focus, "reason": "This comes up in almost every conversation."}
         elif role == AgentRole.GENERATION:
             reply = GRAMMAR if "explain the rule" in prompt else READING
+        elif role == AgentRole.RETRIEVAL:
+            reply = {"answer": "Add -j to the noun.", "used": ["plural"]}
         else:
             about = {"explanation": "Remember the ending.", "category": "grammar"}
             reply = {"items": [about | item for item in REVIEW]}

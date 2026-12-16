@@ -8,6 +8,7 @@ from sqlalchemy import select
 from coach.config import Settings
 from coach.context import AppContext, open_context
 from coach.db.models import Document, Lexeme
+from coach.exercises.catalog import CATALOG
 from coach.exercises.ready_made import lesson_from_note
 from coach.languages.download import DownloadError, fetch_abstract
 from coach.languages.importers import build_vocabulary
@@ -29,12 +30,18 @@ def test_every_note_has_enough_examples_to_practise_with(pack: LanguagePack):
         assert len(lesson_from_note(note.text)[1]) >= 3, f"{note.key} needs more examples"
 
 
+@pytest.mark.parametrize("pack", PACKS.values(), ids=PACKS)
+def test_every_language_can_greet(pack: LanguagePack):
+    assert "{name}" in pack.greeting
+
+
 def test_every_technique_cites_papers_that_exist():
     research = load_research(Settings().content_dir / "techniques.yaml")
     assert len(research.techniques) == 10
     assert all(technique.sources for technique in research.techniques)
     cited = {id for technique in research.techniques for id in technique.sources}
     assert cited == {source.id for source in research.sources}
+    assert {exercise.source_id for exercise in CATALOG.values()} <= cited
 
 
 # --- Installing -----------------------------------------------------------------------

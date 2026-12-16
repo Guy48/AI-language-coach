@@ -6,6 +6,7 @@ there is always an exercise.
 """
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Any, TypedDict
 
@@ -25,6 +26,8 @@ from coach.services import practice
 
 MAX_DRAFTS = 2
 DEFAULT_THEME = "a normal day"
+# Models often start a task with this, although the app adds its own.
+LABEL = re.compile(r"^translate[^:]*:\s*", re.IGNORECASE)
 
 # What a step adds to the state, or changes in it.
 type Changes = dict[str, Any]
@@ -215,7 +218,10 @@ async def check(state: MakeState, runtime: Runtime[Work]) -> Changes:
     content = Content(
         intro=draft.intro,
         tasks=[
-            Task(prompt=work.exercise.task_label + task.question, answers=task.answers)
+            Task(
+                prompt=work.exercise.task_label + LABEL.sub("", task.question),
+                answers=task.answers,
+            )
             for task in draft.tasks
         ],
         focus=plan.focus,

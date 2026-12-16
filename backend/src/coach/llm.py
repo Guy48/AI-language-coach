@@ -1,5 +1,6 @@
 """The only place that talks to language models. LangChain handles the different providers."""
 
+import logging
 from collections.abc import Awaitable
 from enum import StrEnum
 from typing import Any
@@ -9,6 +10,8 @@ from langchain.messages import AIMessage, AnyMessage
 from pydantic import BaseModel
 
 from coach.config import Settings
+
+logger = logging.getLogger(__name__)
 
 
 class AgentRole(StrEnum):
@@ -61,4 +64,5 @@ async def _reply(request: Awaitable[Any]) -> Any:
     try:
         return await request
     except Exception as error:  # every provider has its own error types
+        logger.warning("A model request failed: %s", error)
         raise ModelError(str(error)) from error

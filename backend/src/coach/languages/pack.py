@@ -33,6 +33,7 @@ class LanguagePack:
     code: str
     name: str
     native_name: str
+    greeting: str
     vocabulary_size: int
     # frequency, dictionary, sentences, translations and translation_links.
     downloads: dict[str, Download]

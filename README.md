@@ -10,9 +10,10 @@ The project is about three things:
 - **[Model Context Protocol](backend/src/coach/mcp_server):** agents can only reach data through an
   MCP server, and each one gets only the tools it needs. Claude Desktop can use the same server.
 - **[Retrieval-augmented generation](backend/src/coach/rag):** hybrid search over grammar notes and
-  research papers, tested on questions with known answers.
+  research papers, tested on questions with known answers. Exercises are written from what it
+  finds, and you can ask it questions yourself.
 
-![A grammar exercise with a correction written above the wrong answer](docs/exercise.png)
+![The home screen, with a greeting in the language being learned and the learner's progress](docs/home.png)
 
 ## How the agents work
 
@@ -37,6 +38,10 @@ flowchart LR
   model makes one decision. That makes the workflow predictable, and workable with small models.
 - **There is always an exercise.** If a model fails, or its draft is rejected twice, code takes over.
 - **Papers are cited by ID,** so a model can't make up a link.
+
+**Ask** is the shortest path through the same parts, in [ask.py](backend/src/coach/agents/ask.py):
+search the notes through MCP, let a model answer from them, and show which ones it used. If it
+used none, the app says that its notes don't cover the question.
 
 Every exercise shows how it was made:
 

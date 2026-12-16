@@ -81,7 +81,9 @@ def _update_mastery(
     row.attempts += 1
 
 
-def history(session: Session, learner_id: int, language: str, limit: int) -> list[Exercise]:
+def history(
+    session: Session, learner_id: int, language: str, limit: int | None = None
+) -> list[Exercise]:
     """The latest answered exercises, newest first."""
     return list(
         session.scalars(
@@ -97,17 +99,21 @@ def history(session: Session, learner_id: int, language: str, limit: int) -> lis
     )
 
 
-def weak_grammar(session: Session, learner_id: int, language: str) -> list[LearnerGrammar]:
-    """Grammar the learner keeps getting wrong, weakest first."""
+def practised_grammar(session: Session, learner_id: int, language: str) -> list[LearnerGrammar]:
+    """Every grammar topic the learner has tried, weakest first."""
     return list(
         session.scalars(
             select(LearnerGrammar)
-            .where(
-                LearnerGrammar.learner_id == learner_id,
-                LearnerGrammar.language == language,
-                LearnerGrammar.attempts >= MIN_ATTEMPTS,
-                LearnerGrammar.mastery < WEAK_BELOW,
-            )
+            .where(LearnerGrammar.learner_id == learner_id, LearnerGrammar.language == language)
             .order_by(LearnerGrammar.mastery)
         )
     )
+
+
+def weak_grammar(session: Session, learner_id: int, language: str) -> list[LearnerGrammar]:
+    """Grammar the learner keeps getting wrong, weakest first."""
+    return [
+        row
+        for row in practised_grammar(session, learner_id, language)
+        if row.attempts >= MIN_ATTEMPTS and row.mastery < WEAK_BELOW
+    ]

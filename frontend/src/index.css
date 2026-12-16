@@ -1,160 +1,177 @@
-/* Andika was drawn for people learning to read, so similar letters and accents stay distinct.
-   It ships with the app: nothing is loaded from the internet. */
-@import '@fontsource/andika/400.css';
-@import '@fontsource/andika/700.css';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
 @import 'tailwindcss';
 
-/* A workbook page by day, a chalkboard at night. Contrast was checked for both. */
+/* Every text colour has a contrast of at least 4.5 on the surfaces it is used on. */
 :root {
   color-scheme: light dark;
-  --desk: #f1f0f7;
-  --paper: #ffffff;
-  --ink: #2a1f55;
-  --soft: #5e5687;
-  --rule: #d6d2e8;
-  --edge: #857dab;
-  --highlight: #ffe066;
-  --on-highlight: #2a1f55;
-  /* Only for the teacher's marks */
-  --pencil: #bf2d1b;
-  --tick: #1b7447;
-  --focus: #5b45b0;
+  --bg: #f4f4fb;
+  --surface: #ffffff;
+  --ink: #1c1a38;
+  --soft: #585676;
+  --line: #dddcec;
+  --field: #8583a6;
+  --brand: #3446d9;
+  --on-brand: #ffffff;
+  --hero: #3446d9;
+  --good: #136c43;
+  --bad: #b4232f;
+  /* Each exercise has its own colour. */
+  --words: #963e00;
+  --words-tint: #ffe6cc;
+  --grammar: #6b2bbf;
+  --grammar-tint: #ece3ff;
+  --reading: #0a5f66;
+  --reading-tint: #d0eff0;
+  --on-accent: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --desk: #15201d;
-    --paper: #1e2c28;
-    --ink: #eef2ec;
-    --soft: #a9b8b0;
-    --rule: #3a4b45;
-    --edge: #7c8f86;
-    --highlight: #f2d544;
-    --on-highlight: #1e2c28;
-    --pencil: #ff9a86;
-    --tick: #8fdbaa;
-    --focus: #9c88ec;
+    --bg: #12142a;
+    --surface: #1d2040;
+    --ink: #f2f2fc;
+    --soft: #b4b6d8;
+    --line: #343862;
+    --field: #7b7fae;
+    --brand: #97a3ff;
+    --on-brand: #12142a;
+    --hero: #3a48c9;
+    --good: #70e0a3;
+    --bad: #ff979e;
+    --words: #ffb866;
+    --words-tint: #432f1b;
+    --grammar: #cdb6ff;
+    --grammar-tint: #392a63;
+    --reading: #76dce1;
+    --reading-tint: #164149;
+    --on-accent: #12142a;
   }
 }
 
+[data-exercise='word_review'] {
+  --accent: var(--words);
+  --tint: var(--words-tint);
+}
+[data-exercise='grammar_practice'] {
+  --accent: var(--grammar);
+  --tint: var(--grammar-tint);
+}
+[data-exercise='reading'] {
+  --accent: var(--reading);
+  --tint: var(--reading-tint);
+}
+
 @theme inline {
-  --font-sans: 'Andika', 'Segoe UI', sans-serif;
-  --color-desk: var(--desk);
-  --color-paper: var(--paper);
+  --font-sans: 'Bricolage Grotesque Variable', sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
-  --color-rule: var(--rule);
-  --color-edge: var(--edge);
-  --color-highlight: var(--highlight);
-  --color-on-highlight: var(--on-highlight);
-  --color-pencil: var(--pencil);
-  --color-tick: var(--tick);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-hero: var(--hero);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-words: var(--words);
+  --color-grammar: var(--grammar);
+  --color-reading: var(--reading);
+  --color-accent: var(--accent);
+  --color-tint: var(--tint);
+  --color-on-accent: var(--on-accent);
 }
 
 @layer base {
   body {
-    background: var(--desk);
+    background: var(--bg);
     color: var(--ink);
     font-size: 1.0625rem;
-    line-height: 1.6;
+    line-height: 1.55;
   }
 
   h1,
   h2,
   h3 {
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.15;
     text-wrap: balance;
   }
 
   :focus-visible {
-    outline: 3px solid var(--focus);
+    outline: 3px solid var(--brand);
     outline-offset: 2px;
   }
 
-  a {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  summary {
+  summary,
+  button:enabled {
     cursor: pointer;
   }
 }
 
 @layer components {
-  /* A page of the workbook. The line marks the margin, where the teacher's marks go. */
-  .sheet {
-    --margin: 3.5rem;
-    position: relative;
-    padding: 2rem 1.5rem 2rem calc(var(--margin) + 1.25rem);
-    background: var(--paper);
+  .panel {
+    border-radius: 1.25rem;
+    background: var(--surface);
+    padding: clamp(1.25rem, 4vw, 2.25rem);
   }
 
-  .sheet::before {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    left: var(--margin);
-    border-left: 1px solid var(--edge);
-  }
-
-  /* Puts something in the margin, beside the line it belongs to. */
-  .in-margin {
-    position: absolute;
-    left: 0;
-    width: calc(var(--margin) - 0.75rem);
-    text-align: right;
-  }
-
-  .highlighted {
-    background: linear-gradient(transparent 10%, var(--highlight) 10% 92%, transparent 92%);
-    color: var(--on-highlight);
-    padding-inline: 0.2em;
-    box-decoration-break: clone;
-  }
-
-  /* A correction written above the learner's own words. */
-  .corrected {
-    ruby-align: center;
-  }
-
-  .corrected del {
-    /* Drawn by hand, because this font puts the browser's own line too high to read through. */
-    background: linear-gradient(var(--pencil), var(--pencil)) 0 62% / 100% 2px no-repeat;
-    text-decoration: none;
-  }
-
-  .corrected rt {
-    color: var(--pencil);
-    font-size: 0.85em;
-    font-weight: 700;
-    line-height: 1.5;
+  .link {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .field {
     min-height: 2.875rem;
-    border: 1px solid var(--edge);
-    background: var(--paper);
-    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--field);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    padding: 0.375rem 0.875rem;
+  }
+
+  .button {
+    display: inline-flex;
+    min-height: 2.875rem;
+    align-items: center;
+    border-radius: 999px;
+    background: var(--accent, var(--brand));
+    padding-inline: 1.5rem;
+    color: var(--on-accent);
+    font-weight: 650;
+  }
+
+  .button:hover:enabled,
+  a.button:hover {
+    filter: brightness(1.1);
+  }
+
+  .button:disabled {
+    opacity: 0.45;
   }
 
   /* A gap in a sentence, filled in where it stands. */
   .gap {
-    border-bottom: 2px solid var(--ink);
+    width: 8rem;
+    border-bottom: 2px solid var(--accent);
     background: transparent;
-    padding-inline: 0.25rem;
     text-align: center;
   }
 
-  @media (max-width: 40rem) {
-    .sheet {
-      --margin: 2.25rem;
-      padding: 1.5rem 1rem 1.5rem calc(var(--margin) + 0.75rem);
-    }
+  /* A correction written above the learner's own words. */
+  .corrected {
+    display: inline-block;
+    padding-top: 0.35rem;
+    ruby-align: center;
+  }
 
-    .in-margin {
-      width: calc(var(--margin) - 0.4rem);
-    }
+  .corrected del {
+    color: var(--soft);
+    text-decoration-color: var(--bad);
+  }
+
+  .corrected rt {
+    color: var(--bad);
+    font-size: 0.85em;
+    font-weight: 650;
   }
 }

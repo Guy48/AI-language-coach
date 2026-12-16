@@ -42,6 +42,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}/languages/{language}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Progress */
+        get: operations["get_progress_api_learners__learner_id__languages__language__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/languages": {
         parameters: {
             query?: never;
@@ -79,17 +96,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/knowledge/search": {
+    "/api/learners/{learner_id}/questions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Search Knowledge */
-        get: operations["search_knowledge_api_knowledge_search_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Ask Question */
+        post: operations["ask_question_api_learners__learner_id__questions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -179,6 +196,13 @@ export interface components {
          * @enum {string}
          */
         Action: "model" | "tool" | "decision" | "check" | "backup";
+        /** AnswerOut */
+        AnswerOut: {
+            /** Answer */
+            answer: string;
+            /** Passages */
+            passages: components["schemas"]["PassageOut"][];
+        };
         /** AnswersIn */
         AnswersIn: {
             /** Answers */
@@ -191,6 +215,16 @@ export interface components {
              * @constant
              */
             agreed: true;
+        };
+        /** DayOut */
+        DayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Exercises */
+            exercises: number;
         };
         /**
          * Download
@@ -245,10 +279,18 @@ export interface components {
             name: string;
             /** Summary */
             summary: string;
-            /** Uses Agents */
-            uses_agents: boolean;
+            /** Evidence */
+            evidence: string;
+            source: components["schemas"]["SourceOut"] | null;
             /** Techniques */
             techniques: components["schemas"]["TechniqueOut"][];
+        };
+        /** GrammarOut */
+        GrammarOut: {
+            /** Title */
+            title: string;
+            /** Mastery */
+            mastery: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -274,6 +316,8 @@ export interface components {
             name: string;
             /** Native Name */
             native_name: string;
+            /** Greeting */
+            greeting: string;
             /** Installed */
             installed: boolean;
             /** Downloads */
@@ -286,13 +330,21 @@ export interface components {
             name: string;
             /** Languages */
             languages: string[];
-            level: components["schemas"]["Level"];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "A1" | "A2" | "B1" | "B2";
         };
         /** LearnerLanguageOut */
         LearnerLanguageOut: {
             /** Language */
             language: string;
-            level: components["schemas"]["Level"];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "A1" | "A2" | "B1" | "B2";
         };
         /** LearnerOut */
         LearnerOut: {
@@ -303,11 +355,13 @@ export interface components {
             /** Languages */
             languages: components["schemas"]["LearnerLanguageOut"][];
         };
-        /** @enum {string} */
-        Level: "A1" | "A2" | "B1" | "B2";
         /** LevelIn */
         LevelIn: {
-            level: components["schemas"]["Level"];
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "A1" | "A2" | "B1" | "B2";
         };
         /** MakeIn */
         MakeIn: {
@@ -327,8 +381,28 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
         };
-        /** @enum {string} */
-        Recall: "again" | "hard" | "good" | "easy";
+        /** ProgressOut */
+        ProgressOut: {
+            /** Exercises */
+            exercises: number;
+            /** Average Score */
+            average_score: number | null;
+            /** Words Learning */
+            words_learning: number;
+            /** Words Due */
+            words_due: number;
+            /** Week */
+            week: components["schemas"]["DayOut"][];
+            /** Grammar */
+            grammar: components["schemas"]["GrammarOut"][];
+        };
+        /** QuestionIn */
+        QuestionIn: {
+            /** Language */
+            language: string;
+            /** Question */
+            question: string;
+        };
         /** ResultOut */
         ResultOut: {
             /** Verdicts */
@@ -432,7 +506,8 @@ export interface components {
              * @default grammar
              */
             category: string;
-            recall?: components["schemas"]["Recall"] | null;
+            /** Recall */
+            recall?: ("again" | "hard" | "good" | "easy") | null;
         };
     };
     responses: never;
@@ -532,6 +607,38 @@ export interface operations {
             };
         };
     };
+    get_progress_api_learners__learner_id__languages__language__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_languages_api_languages_get: {
         parameters: {
             query?: never;
@@ -587,18 +694,20 @@ export interface operations {
             };
         };
     };
-    search_knowledge_api_knowledge_search_get: {
+    ask_question_api_learners__learner_id__questions_post: {
         parameters: {
-            query: {
-                question: string;
-                language: string;
-                limit?: number;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                learner_id: number;
+            };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -606,7 +715,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PassageOut"][];
+                    "application/json": components["schemas"]["AnswerOut"];
                 };
             };
             /** @description Validation Error */

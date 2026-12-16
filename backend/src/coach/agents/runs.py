@@ -37,6 +37,8 @@ class Runs:
         self.latest: dict[int, Run] = {}
 
     def start(self, learner_id: int, language: str, exercise_key: str) -> Run:
+        if unfinished := self._tasks.get(learner_id):
+            unfinished.cancel()  # the learner left that exercise
         run = self.latest[learner_id] = Run()
         self._tasks[learner_id] = asyncio.create_task(
             self._make(run, learner_id, language, exercise_key)
