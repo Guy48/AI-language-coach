@@ -17,6 +17,9 @@ class Task(BaseModel):
 class Content(BaseModel):
     """An exercise as it is saved."""
 
+    # The name of the grammar topic, if it's about one.
+    title: str = ""
+    # What the learner reads first: a grammar note, a text, or what to do.
     intro: str
     tasks: list[Task]
     # The key of a grammar topic, or an everyday theme.
@@ -36,7 +39,7 @@ class Draft(BaseModel):
         question: str = Field(description="What the learner sees, in English")
         answers: list[str]
 
-    intro: str
+    intro: str = Field(description="The text to read. Empty when the app already has one")
     tasks: list[DraftTask]
     tip: str = Field(
         description="One English sentence on why practising this way works, from the research given"

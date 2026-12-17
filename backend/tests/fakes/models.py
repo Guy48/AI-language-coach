@@ -52,7 +52,7 @@ LOOKUPS = use_tools(
     ("coach_find_sentences", {"word_id": 2}),
 )
 DRAFT: dict[str, Any] = {
-    "intro": "Add -j to a noun to talk about more than one.",
+    "intro": "",
     "tasks": [
         {"question": "A cat is big.", "answers": ["Kato estas granda."]},
         {"question": "A house is big.", "answers": ["Domo estas granda."]},

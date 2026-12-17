@@ -16,6 +16,7 @@ from coach.llm import ModelError
 from coach.mcp_server.server import AGENT_TOOLS, AgentRole
 from coach.services import knowledge, practice, vocabulary
 from coach.services.errors import NotReadyError
+from tests.fakes.language import PLURAL_NOTE
 from tests.fakes.models import DRAFT, LOOKUPS, PLAN, FakeModels, use_tools
 
 pytestmark = pytest.mark.anyio
@@ -56,10 +57,12 @@ async def test_the_agents_work_together(context: AppContext, models: FakeModels)
 @pytest.mark.parametrize(
     ("change", "complaint"),
     [
-        ({"intro": " "}, "The intro is empty"),
         ({"tasks": DRAFT["tasks"][:1]}, "There have to be 3 good tasks, not 1."),
         ({"tasks": DRAFT["tasks"][:1] * 3}, "Task 3 has no question of its own"),
-        ({"intro": "Say “Kato estas granda”."}, "gives away answer 1"),
+        (
+            {"tasks": [*DRAFT["tasks"][:2], {"question": "The cats", "answers": ["La katoj"]}]},
+            "Answer 3 is already in the question or the grammar note",
+        ),
     ],
 )
 async def test_a_bad_draft_is_sent_back_with_reasons(
@@ -92,6 +95,12 @@ async def test_one_bad_question_is_left_out(context: AppContext, models: FakeMod
     ]
 
 
+async def test_the_rule_comes_from_the_note(context: AppContext, models: FakeModels):
+    models.replies = [PLAN, LOOKUPS, DRAFT | {"intro": "Add -s to make a noun plural."}]
+    _, content, _ = await make(context)
+    assert (content.title, content.intro) == ("Plural nouns", PLURAL_NOTE)
+
+
 async def test_a_tip_needs_a_real_paper(context: AppContext, models: FakeModels):
     models.replies = [PLAN, LOOKUPS, DRAFT | {"source_ids": ["made-up-2020", "li-sun-2024"]}]
     _, content, _ = await make(context)
@@ -112,9 +121,9 @@ async def test_the_label_is_never_doubled(context: AppContext, models: FakeModel
 async def test_three_bad_drafts_are_reported(
     context: AppContext, models: FakeModels, caplog: pytest.LogCaptureFixture
 ):
-    bad = DRAFT | {"intro": ""}
+    bad = DRAFT | {"tasks": DRAFT["tasks"][:1]}
     models.replies = [PLAN, LOOKUPS, bad, bad, bad, DRAFT]
-    with pytest.raises(NotReadyError, match=r"wrote 3 versions.* The intro is empty\."):
+    with pytest.raises(NotReadyError, match=r"wrote 3 versions.* 3 good tasks, not 1\."):
         await make(context)
     assert models.replies == [DRAFT], "it stopped after three"
     assert "Clear rules help you" in caplog.text, "the rejected text is in the log"
@@ -197,6 +206,10 @@ async def test_reading_is_about_a_theme(context: AppContext, models: FakeModels)
     assert (content.focus, content.grammar_key) == ("pets", None)
     assert "The intro isn't in Esperanto." in models.prompts[-1]
     assert "too short" in models.prompts[-1]
+    # A theme can have the same name as a grammar note.
+    models.replies = [plan | {"focus": "plural"}, LOOKUPS, reading]
+    _, content, _ = await make(context, "reading")
+    assert (content.title, content.intro) == ("", text)
 
 
 async def test_words_that_are_too_hard_are_named(context: AppContext, models: FakeModels):

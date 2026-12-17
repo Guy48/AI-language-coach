@@ -37,6 +37,7 @@ class TaskOut(BaseModel):
 class ExerciseOut(BaseModel):
     id: int
     type: str
+    title: str
     intro: str
     reason: str
     tasks: list[TaskOut]
@@ -91,6 +92,7 @@ async def make(learner_id: int, body: MakeIn, context: Context) -> ExerciseOut:
     return ExerciseOut(
         id=row.id,
         type=row.type,
+        title=content.title,
         intro=content.intro,
         reason=content.reason,
         tasks=[TaskOut(prompt=task.prompt, hint=task.hint) for task in content.tasks],

@@ -10,9 +10,9 @@ that has a `language.yaml`. Nothing is downloaded until a learner picks the lang
    - **Dictionary:** [Kaikki](https://kaikki.org/dictionary/), under the language's English name
    - **Sentences and links:** [Tatoeba](https://tatoeba.org/en/downloads), three-letter codes
 2. Write grammar notes in `<code>/grammar/`, one Markdown file per topic. Start each with its
-   title and CEFR level, as the Spanish ones do. The file name becomes the topic's key. The agents
-   take the rule, the examples and the common mistakes from these notes, so a mistake here would
-   be taught.
+   title and CEFR level, as the Spanish ones do. The file name becomes the topic's key. Learners
+   read these notes word for word before they practise, so write them in plain text, and have
+   someone check them.
 3. Optionally, correct the vocabulary in `language.yaml`. The app chooses the most common words and
    their meanings by rule, and gets some of them wrong. Read through the first few hundred, then
    add:

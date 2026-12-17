@@ -24,6 +24,7 @@ export function Exercise({
       <header className="space-y-4 rounded-3xl bg-tint p-6 sm:p-8">
         <h2 className="text-3xl text-accent">{type.name}</h2>
         {exercise.reason && <p>{exercise.reason}</p>}
+        {exercise.title && <h3 className="text-xl">{exercise.title}</h3>}
         <p className="text-lg font-medium whitespace-pre-line">{exercise.intro}</p>
       </header>
 

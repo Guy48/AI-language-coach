@@ -207,7 +207,8 @@ async def retrieval(state: MakeState, runtime: Runtime[Work]) -> Changes:
             research_passages=len(research),
             example_sentences=len(sentences),
         )
-    return {"note": material.note, "research": research, "sentences": sentences}
+    note = material.note if needs_note else None
+    return {"note": note, "research": research, "sentences": sentences}
 
 
 async def generation(state: MakeState, runtime: Runtime[Work]) -> Changes:
@@ -228,13 +229,15 @@ async def generation(state: MakeState, runtime: Runtime[Work]) -> Changes:
             draft = await agent.write(
                 Draft,
                 f"You write {work.language_name} exercises for English speakers. Keep the language "
-                "at the learner's level. If you get a grammar note, take the rule only from it. "
-                f"Take the tip only from the research.\n{brief}",
+                f"at the learner's level. Take the tip only from the research.\n{brief}",
                 prompt,
                 doing="Rewriting the exercise" if problems else "Writing the exercise",
             )
         except ModelError as error:
             return {"draft": None, "drafts": MAX_DRAFTS, "problems": [str(error)]}
+    if note := state["note"]:
+        # The learner reads the app's own note, so a model can't get the rule wrong.
+        draft.intro = note["text"]
     return {"draft": draft, "drafts": state["drafts"] + 1}
 
 
@@ -260,6 +263,7 @@ async def check(state: MakeState, runtime: Runtime[Work]) -> Changes:
     given = {source["source_id"] for passage in state["research"] for source in passage["sources"]}
     source_ids = [id for id in draft.source_ids if id in given]
     content = Content(
+        title=state["note"]["title"] if state["note"] else "",
         intro=draft.intro,
         tasks=[
             Task(

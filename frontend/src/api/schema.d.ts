@@ -276,6 +276,8 @@ export interface components {
             id: number;
             /** Type */
             type: string;
+            /** Title */
+            title: string;
             /** Intro */
             intro: string;
             /** Reason */

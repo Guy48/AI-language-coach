@@ -75,6 +75,8 @@ test('a grammar practice is corrected, explained and shows how it was made', asy
 
   const check = page.getByRole('button', { name: 'Check answers' })
   await expect(check).toBeDisabled()
+  await expect(page.getByRole('heading', { name: 'Plural nouns' })).toBeVisible()
+  await expect(page.getByText('Add -j to make a noun plural.')).toBeVisible()
   await page.getByLabel(/A cat is big/).fill('kato estas granda')
   await page.getByLabel(/A cat is big/).press('Enter')
   await expect(page.getByLabel(/A house is big/)).toBeFocused()

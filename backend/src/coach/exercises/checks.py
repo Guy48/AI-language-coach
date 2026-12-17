@@ -30,9 +30,7 @@ def check_draft(
         return len(known) / max(1, len(known) + len(unknown))
 
     problems = []
-    if not draft.intro.strip():
-        problems.append("The intro is empty.")
-    elif not exercise.teaches_grammar:
+    if not exercise.teaches_grammar:
         known, unknown = knowledge.split_by_known(session, language.code, draft.intro)
         length = len(known) + len(unknown)
         share = len(known) / max(1, length)
@@ -52,7 +50,7 @@ def check_draft(
         if exercise.teaches_grammar:
             seen = normalize(f"{task.question} {draft.intro}")
             if any(normalize(answer) in seen for answer in answers):
-                bad.append(f"The question or the intro gives away answer {number}.")
+                bad.append(f"Answer {number} is already in the question or the grammar note.")
                 continue
             answers = [a for a in answers if share_known(a) >= KNOWN_WORDS_IN_LANGUAGE]
         if not question or question in {normalize(other.question) for other in good}:

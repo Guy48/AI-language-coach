@@ -36,6 +36,8 @@ flowchart LR
   Models only do what takes language skill.
 - **Only the Retrieval agent chooses its own tools.** For the others, code calls the tools and the
   model makes one decision. That makes the workflow predictable.
+- **Grammar rules come straight from the notes.** The model only writes the sentences to translate,
+  so it can't teach a wrong rule.
 - **Nothing unchecked reaches the learner.** Code can't judge grammar, but it catches text in the
   wrong language, words that are too hard, and questions that give away the answer. If three drafts
   fail, the app says why instead of showing a bad exercise.

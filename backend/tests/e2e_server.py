@@ -29,7 +29,7 @@ LOOKUPS = use_tools(
 )
 TIP = {"tip": "Practice with feedback helps.", "source_ids": ["li-2010"]}
 GRAMMAR = TIP | {
-    "intro": "Add -j to a noun to talk about more than one.",
+    "intro": "",
     "tasks": [
         {"question": "A cat is big.", "answers": ["Kato estas granda."]},
         {"question": "A house is big.", "answers": ["Domo estas granda."]},
@@ -64,7 +64,7 @@ class ScriptedModels(FakeModels):
             focus = "plural" if "grammar topic" in prompt else "pets"
             reply = {"focus": focus, "reason": "This comes up in almost every conversation."}
         elif output_type is Draft:
-            reply = GRAMMAR if "explain the rule" in prompt else READING
+            reply = GRAMMAR if "sentences to translate" in prompt else READING
         elif output_type is Answer:
             reply = {"answer": "Add -j to the noun.", "used": ["plural"]}
         else:

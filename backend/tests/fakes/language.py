@@ -52,7 +52,7 @@ FREQUENCIES |= {"esti": 700}
 PLURAL_NOTE = """\
 Add -j to make a noun plural.
 
-"Kato estas granda" is "A cat is big". "Katoj" is "Cats".
+"La kato" is "the cat". "La katoj" is "the cats".
 
 Common mistake: forgetting the "j", as in "du kato". The right form is "du katoj"."""
 

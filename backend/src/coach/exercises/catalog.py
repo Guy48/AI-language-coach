@@ -46,11 +46,11 @@ GRAMMAR_PRACTICE = ExerciseType(
     teaches_grammar=True,
     task_label="Translate: ",
     brief=(
-        "intro: explain the rule in at most 80 plain English words, with one example that is "
-        "not used in the tasks.\n"
+        "intro: leave it empty. The learner reads the grammar note itself.\n"
         "tasks: 4 short English sentences to translate, easiest first. Each question is only the "
-        "sentence. Every translation must need the rule. In `answers`, give each correct "
-        "{language} translation a learner might write, the most natural first."
+        "sentence. Every translation must need the rule in the note, but don't use the note's own "
+        "examples. In `answers`, give each correct {language} translation a learner might write, "
+        "the most natural first."
     ),
 )
 
