@@ -145,39 +145,6 @@ class SentenceWord(Base):
 # --- Knowledge base -------------------------------------------------------------------------
 
 
-class Source(Base):
-    """A research paper."""
-
-    __tablename__ = "sources"
-
-    id: Mapped[str] = mapped_column(primary_key=True)
-    authors: Mapped[str]
-    year: Mapped[int]
-    title: Mapped[str]
-    journal: Mapped[str]
-    url: Mapped[str]
-
-
-class Technique(Base):
-    """A learning technique that exercises are built on."""
-
-    __tablename__ = "techniques"
-
-    key: Mapped[str] = mapped_column(primary_key=True)
-    name: Mapped[str]
-    what: Mapped[str]
-    why: Mapped[str]
-
-    sources: Mapped[list[Source]] = relationship(secondary="technique_sources")
-
-
-class TechniqueSource(Base):
-    __tablename__ = "technique_sources"
-
-    technique_key: Mapped[str] = mapped_column(ForeignKey("techniques.key"), primary_key=True)
-    source_id: Mapped[str] = mapped_column(ForeignKey("sources.id"), primary_key=True)
-
-
 class Document(Base):
     """What a search returns: a technique, a paper or a grammar note."""
 

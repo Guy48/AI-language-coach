@@ -34,12 +34,6 @@ def installed(client: TestClient) -> Any:
     return wait_for(lambda: client.get("/api/languages").json(), lambda data: data[0]["installed"])
 
 
-def finished_run(client: TestClient) -> Any:
-    return wait_for(
-        lambda: client.get("/api/learners/1/run").json(), lambda run: run["state"] != "running"
-    )
-
-
 def test_from_the_first_visit_to_a_graded_exercise(client: TestClient):
     assert client.get("/api/learners").json() == []
     new = {"name": "Ana", "languages": ["eo"], "level": "A1"}
@@ -53,10 +47,10 @@ def test_from_the_first_visit_to_a_graded_exercise(client: TestClient):
     again = client.post("/api/languages/eo/install", json={"agreed": True})
     assert again.status_code == 409, "it must not be added twice"
 
-    start = {"language": "eo", "type": "grammar_practice"}
-    assert client.post("/api/learners/1/exercises", json=start).status_code == 202
-    exercise = finished_run(client)["exercise"]
-    assert "answers" not in str(exercise), "the answers stay on the server"
+    wanted = {"language": "eo", "type": "grammar_practice"}
+    exercise = client.post("/api/learners/1/exercises", json=wanted).json()
+    assert exercise["tasks"][0].keys() == {"prompt", "hint"}, "the answers stay on the server"
+    assert exercise["steps"][0]["agent"] == "learning"
 
     path = f"/api/learners/1/exercises/{exercise['id']}/answers"
     assert client.post(path, json={"answers": ["one"]}).status_code == 422
@@ -98,16 +92,20 @@ def test_every_exercise_comes_with_its_evidence(ready: TestClient):
 
 
 def test_an_exercise_belongs_to_one_learner(ready: TestClient):
-    ready.post("/api/learners/1/exercises", json={"language": "eo", "type": "word_review"})
-    exercise = finished_run(ready)["exercise"]
+    wanted = {"language": "eo", "type": "word_review"}
+    exercise = ready.post("/api/learners/1/exercises", json=wanted).json()
     answers = {"answers": ["" for _ in exercise["tasks"]]}
     path = f"exercises/{exercise['id']}/answers"
     assert ready.post(f"/api/learners/2/{path}", json=answers).status_code == 404
     assert ready.post(f"/api/learners/1/{path}", json=answers).status_code == 200
 
 
-def test_there_is_no_run_before_the_first_exercise(ready: TestClient):
-    assert ready.get("/api/learners/1/run").status_code == 404
+def test_an_exercise_that_cant_be_made_is_explained(client: TestClient):
+    client.post("/api/learners", json={"name": "Ana", "languages": ["eo"], "level": "A1"})
+    wanted = {"language": "eo", "type": "word_review"}
+    reply = client.post("/api/learners/1/exercises", json=wanted)
+    assert reply.status_code == 409, "the language isn't installed yet"
+    assert reply.json()["detail"] == "There are no words to review yet."
 
 
 EXERCISE = {"language": "eo", "type": "reading"}

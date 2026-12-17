@@ -1,7 +1,6 @@
 """Saving exercises and their results, and reading them back."""
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
 from typing import Any
 
 from fsrs import Rating
@@ -50,15 +49,14 @@ def record_result(
     score: float,
     mistakes: Sequence[dict[str, Any]] = (),
     word_ratings: Mapping[int, Rating] | None = None,
-    now: datetime | None = None,
 ) -> None:
     """Save a score, and update the words and the grammar it says something about."""
     exercise = get_exercise(session, learner_id, exercise_id)
     exercise.score = score
     exercise.mistakes = list(mistakes)
-    exercise.answered_at = now or utcnow()
+    exercise.answered_at = utcnow()
     for lexeme_id, rating in (word_ratings or {}).items():
-        vocabulary.review_word(session, learner_id, lexeme_id, rating, now)
+        vocabulary.review_word(session, learner_id, lexeme_id, rating)
     if key := exercise.content.get("grammar_key"):
         _update_mastery(session, learner_id, exercise.language, key, score)
     session.flush()

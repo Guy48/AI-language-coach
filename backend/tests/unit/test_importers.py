@@ -44,6 +44,19 @@ def test_choosing_what_a_spelling_means(tmp_path: Path):
         # The helper verb is listed with the forms, but isn't one
         entry("gehen", "verb", "to go") | {"forms": [{"form": "sein", "tags": ["auxiliary"]}]},
         entry("im", "contraction", "in the"),
+        # Listed as a form of "lehren", but it is a word of its own
+        entry("lehren", "verb", "to teach"),
+        {
+            "word": "Lehrer",
+            "pos": "noun",
+            "senses": [
+                {
+                    "glosses": ["agent noun of lehren: teacher; tutor"],
+                    "tags": ["agent", "form-of"],
+                    "form_of": [{"word": "lehren"}],
+                }
+            ],
+        },
         # Corrected by the language's own settings
         entry("pas", "noun", "step", "pace"),
         entry("pas", "adv", "negation"),
@@ -55,7 +68,7 @@ def test_choosing_what_a_spelling_means(tmp_path: Path):
     path.write_bytes(gzip.compress("\n".join(map(json.dumps, entries)).encode()))
     counts = {"poder": 50, "puede": 500, "poderes": 5, "te": 400, "son": 900, "ser": 300, "fi": 800}
     counts |= {"haus": 90, "häuser": 9, "padre": 80, "sms": 70, "im": 60, "pas": 50, "stunden": 40}
-    counts |= {"stunde": 30, "gehen": 20}
+    counts |= {"stunde": 30, "gehen": 20, "lehren": 8, "lehrer": 12}
     meanings = {"pas": Meaning(pos="adverb", gloss="not")}
     vocabulary = build_vocabulary(path, counts, 20, meanings, leave_out=["stunden"])
     words = {word.lemma: word for word in vocabulary}
@@ -68,6 +81,7 @@ def test_choosing_what_a_spelling_means(tmp_path: Path):
     assert words["padre"].glosses == ["father"]
     assert words["im"].pos == "contraction"
     assert words["gehen"].forms == {"gehen"}
+    assert words["Lehrer"].glosses == ["teacher"] and words["lehren"].forms == {"lehren"}
     assert (words["pas"].pos, words["pas"].glosses) == ("adverb", ["not"])
     assert "stunden" in words["Stunde"].forms
     assert not {"Padre", "SMS", "stunden"} & words.keys()

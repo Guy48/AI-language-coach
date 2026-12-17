@@ -6,7 +6,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from coach.agents.runs import Runs
 from coach.api import exercises, knowledge, languages, learners
 from coach.config import Settings
 from coach.context import open_context
@@ -26,7 +25,6 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         with open_context(settings or Settings(), embedder, models) as context:
             app.state.context = context
-            app.state.runs = Runs(context)
             yield
 
     app = FastAPI(title="Language Coach", lifespan=lifespan)

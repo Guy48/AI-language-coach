@@ -17,6 +17,10 @@ def without_accents(text: str) -> str:
     return "".join(letter for letter in decomposed if not unicodedata.combining(letter))
 
 
+def without_circumflexes(text: str) -> str:
+    return normalize(text).translate(str.maketrans("âêîôû", "aeiou"))
+
+
 def grade(task: Task, answer: str, other_forms: Collection[str] = ()) -> Verdict | None:
     """Judge an answer, or return None when it takes language skill to tell."""
     expected = task.answers[0]
@@ -26,6 +30,9 @@ def grade(task: Task, answer: str, other_forms: Collection[str] = ()) -> Verdict
     accepted = {normalize(text) for text in task.answers}
     if given in accepted:
         return Verdict(correct=True, expected=answer.strip(), recall="good")
+    if task.word_id is None:
+        # A sentence can be translated in many ways, and an accent can change what it says.
+        return None
     if given in {normalize(form) for form in other_forms}:
         return Verdict(
             correct=False,
@@ -42,6 +49,4 @@ def grade(task: Task, answer: str, other_forms: Collection[str] = ()) -> Verdict
                 category="spelling",
                 recall="hard",
             )
-    if task.word_id is None:
-        return None  # there are many ways to translate a sentence
     return Verdict(correct=False, expected=expected, category="vocabulary", recall="again")

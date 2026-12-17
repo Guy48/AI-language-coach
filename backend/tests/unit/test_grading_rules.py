@@ -60,3 +60,8 @@ def test_a_sentence_can_have_many_right_answers():
         verdict = rules.grade(task, answer)
         assert verdict and verdict.correct
     assert rules.grade(task, "Yo tengo hambre") is None, "only a model can tell"
+
+
+def test_an_accent_in_a_sentence_is_left_to_the_model():
+    task = Task(prompt="Translate: She spoke", answers=["Ella habló"])
+    assert rules.grade(task, "Ella hablo") is None, "this says 'she I speak'"

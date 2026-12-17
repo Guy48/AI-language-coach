@@ -10,8 +10,7 @@ from threading import Thread
 from pydantic import HttpUrl
 from sqlalchemy import insert, select
 
-from coach.config import Settings
-from coach.db.models import Document, Lexeme, Sentence, SentenceWord, Source, Technique, WordForm
+from coach.db.models import Document, Lexeme, Sentence, SentenceWord, WordForm
 from coach.db.session import SessionFactory
 from coach.languages.download import DownloadError, download, fetch_abstract
 from coach.languages.importers import (
@@ -24,7 +23,7 @@ from coach.languages.importers import (
 from coach.languages.pack import Download, LanguagePack
 from coach.rag.embed import Embedder, LocalEmbedder
 from coach.rag.index import Collection, NewDocument, replace_documents
-from coach.rag.techniques import load_research
+from coach.rag.techniques import Research
 from coach.services.errors import NotReadyError
 
 logger = logging.getLogger(__name__)
@@ -65,10 +64,13 @@ class InstallStatus:
 class Installer:
     """Installs one language at a time, in the background."""
 
-    def __init__(self, settings: Settings, sessions: SessionFactory, embedder: Embedder):
-        self._settings = settings
+    def __init__(
+        self, sessions: SessionFactory, embedder: Embedder, research: Research, crossref_url: str
+    ):
         self._sessions = sessions
         self._embedder = embedder
+        self._research = research
+        self._crossref_url = crossref_url
         self.statuses: dict[str, InstallStatus] = {}
 
     def needed_downloads(self, pack: LanguagePack) -> list[Download]:
@@ -148,39 +150,24 @@ class Installer:
 
     def _needs_research(self) -> bool:
         with self._sessions() as session:
-            return session.scalar(select(Technique.key).limit(1)) is None
+            # The techniques are saved last.
+            saved = select(Document.id).where(Document.collection == Collection.TECHNIQUES)
+            return session.scalar(saved.limit(1)) is None
 
     def _add_research(self) -> None:
-        research = load_research(self._settings.content_dir / "techniques.yaml")
         papers = []
-        for source in research.sources:
-            abstract = fetch_abstract(source.doi, self._settings.crossref_url)
+        for source in self._research.sources.values():
+            abstract = fetch_abstract(source.doi, self._crossref_url)
             about = f"{source.authors} ({source.year}), {source.journal}."
             papers.append(
                 NewDocument(source.id, source.title, f"{about}\n{source.note}\n{abstract}")
             )
         techniques = [
             NewDocument(t.key, t.name, f"What it is: {t.what}\nWhy it works: {t.why}")
-            for t in research.techniques
+            for t in self._research.techniques.values()
         ]
         replace_documents(self._sessions, self._embedder, Collection.RESEARCH, "", papers)
         replace_documents(self._sessions, self._embedder, Collection.TECHNIQUES, "", techniques)
-
-        with self._sessions.begin() as session:
-            sources = {
-                source.id: Source(
-                    **source.model_dump(exclude={"doi", "note"}),
-                    url=f"https://doi.org/{source.doi}",
-                )
-                for source in research.sources
-            }
-            session.add_all(
-                Technique(
-                    **technique.model_dump(exclude={"sources"}),
-                    sources=[sources[id] for id in technique.sources],
-                )
-                for technique in research.techniques
-            )
 
     def _save_words(
         self, language: str, words: list[Word], sentences: list[ExampleSentence]

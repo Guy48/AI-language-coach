@@ -1,6 +1,6 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
 *.png binary
-*.wav binary
-*.ogg binary
 *.db binary
+# Written by a tool, so GitHub leaves it out of the language statistics.
+frontend/src/api/schema.d.ts linguist-generated

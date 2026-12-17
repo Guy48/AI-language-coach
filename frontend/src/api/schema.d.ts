@@ -141,29 +141,9 @@ export interface paths {
         put?: never;
         /**
          * Make
-         * @description Start making an exercise. Ask for the run to follow the progress.
+         * @description Replies when the exercise is ready, which can take a while with a slow model.
          */
         post: operations["make_api_learners__learner_id__exercises_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/learners/{learner_id}/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Run
-         * @description The exercise that is being made, or was made last.
-         */
-        get: operations["get_run_api_learners__learner_id__run_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -258,8 +238,6 @@ export interface components {
             id: number;
             /** Type */
             type: string;
-            /** Language */
-            language: string;
             /** Intro */
             intro: string;
             /** Reason */
@@ -269,7 +247,9 @@ export interface components {
             /** Tip */
             tip: string;
             /** Sources */
-            sources: components["schemas"]["SourceOut"][];
+            sources: components["schemas"]["Source"][];
+            /** Steps */
+            steps: components["schemas"]["Step"][];
         };
         /** ExerciseTypeOut */
         ExerciseTypeOut: {
@@ -281,9 +261,9 @@ export interface components {
             summary: string;
             /** Evidence */
             evidence: string;
-            source: components["schemas"]["SourceOut"] | null;
+            source: components["schemas"]["Source"];
             /** Techniques */
-            techniques: components["schemas"]["TechniqueOut"][];
+            techniques: components["schemas"]["Technique"][];
         };
         /** GrammarOut */
         GrammarOut: {
@@ -297,17 +277,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** InstallOut */
-        InstallOut: {
-            state: components["schemas"]["InstallState"];
-            /** Step */
-            step: string;
-        };
         /**
          * InstallState
          * @enum {string}
          */
         InstallState: "running" | "done" | "failed";
+        /** InstallStatus */
+        InstallStatus: {
+            state: components["schemas"]["InstallState"];
+            /** Step */
+            step: string;
+        };
         /** LanguageOut */
         LanguageOut: {
             /** Code */
@@ -322,7 +302,7 @@ export interface components {
             installed: boolean;
             /** Downloads */
             downloads: components["schemas"]["Download"][];
-            installation: components["schemas"]["InstallOut"] | null;
+            installation: components["schemas"]["InstallStatus"] | null;
         };
         /** LearnerIn */
         LearnerIn: {
@@ -379,7 +359,7 @@ export interface components {
             /** Text */
             text: string;
             /** Sources */
-            sources: components["schemas"]["SourceOut"][];
+            sources: components["schemas"]["Source"][];
         };
         /** ProgressOut */
         ProgressOut: {
@@ -408,26 +388,17 @@ export interface components {
             /** Verdicts */
             verdicts: components["schemas"]["Verdict"][];
             /** Steps */
-            steps: components["schemas"]["StepOut"][];
-        };
-        /** RunOut */
-        RunOut: {
-            state: components["schemas"]["RunState"];
-            /** Steps */
-            steps: components["schemas"]["StepOut"][];
-            exercise: components["schemas"]["ExerciseOut"] | null;
-            /** Error */
-            error: string;
+            steps: components["schemas"]["Step"][];
         };
         /**
-         * RunState
-         * @enum {string}
+         * Source
+         * @description A research paper.
          */
-        RunState: "running" | "done" | "failed";
-        /** SourceOut */
-        SourceOut: {
+        Source: {
             /** Id */
             id: string;
+            /** Doi */
+            doi: string;
             /** Authors */
             authors: string;
             /** Year */
@@ -436,11 +407,16 @@ export interface components {
             title: string;
             /** Journal */
             journal: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
             /** Url */
-            url: string;
+            readonly url: string;
         };
-        /** StepOut */
-        StepOut: {
+        /** Step */
+        Step: {
             /** Agent */
             agent: string;
             action: components["schemas"]["Action"];
@@ -450,7 +426,10 @@ export interface components {
             detail: {
                 [key: string]: unknown;
             };
-            /** Duration Ms */
+            /**
+             * Duration Ms
+             * @default 0
+             */
             duration_ms: number;
         };
         /**
@@ -463,16 +442,21 @@ export interface components {
             /** Hint */
             hint: string;
         };
-        /** TechniqueOut */
-        TechniqueOut: {
+        /**
+         * Technique
+         * @description A learning technique that exercises are built on.
+         */
+        Technique: {
             /** Key */
             key: string;
             /** Name */
             name: string;
+            /** What */
+            what: string;
             /** Why */
             why: string;
             /** Sources */
-            sources: components["schemas"]["SourceOut"][];
+            sources: components["schemas"]["Source"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -765,43 +749,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            202: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_run_api_learners__learner_id__run_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                learner_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RunOut"];
+                    "application/json": components["schemas"]["ExerciseOut"];
                 };
             };
             /** @description Validation Error */

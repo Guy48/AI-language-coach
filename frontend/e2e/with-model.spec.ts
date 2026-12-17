@@ -53,7 +53,7 @@ test('every exercise says why it works, and can be left again', async ({ page })
 test('a grammar practice is corrected, explained and shows how it was made', async ({ page }) => {
   await page.goto('/#practise')
   // Slowed down, to see the loading screen.
-  await page.route('**/run', async (route) => {
+  await page.route('**/exercises', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1000))
     await route.continue()
   })
@@ -156,24 +156,4 @@ test('a stopped server is reported, and the answers are kept', async ({ page }) 
   await page.unroute('**/api/**')
   await page.getByRole('button', { name: 'Check answers' }).click()
   await expect(page.getByText('You got 1 of 3 right.')).toBeVisible()
-})
-
-test('the progress bar never goes back when a draft is rejected', async ({ page }) => {
-  const agents = ['learning', 'retrieval', 'generation', 'code', 'generation', 'generation']
-  let seen = 0
-  await page.route('**/run', (route) => {
-    seen = Math.min(seen + 1, agents.length)
-    const steps = agents.slice(0, seen).map((agent) => ({
-      agent,
-      action: 'check',
-      summary: '',
-      detail: {},
-      duration_ms: 0,
-    }))
-    return route.fulfill({ json: { state: 'running', exercise: null, error: '', steps } })
-  })
-  await page.goto('/#practise')
-  await page.getByRole('button', { name: 'Start grammar practice' }).click()
-  await expect.poll(() => seen).toBe(agents.length)
-  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '90')
 })

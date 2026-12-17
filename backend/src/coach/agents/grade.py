@@ -91,7 +91,8 @@ async def evaluation(state: GradeState, runtime: Runtime[Work]) -> Changes:
 
     verdicts = list(state["verdicts"])
     for n, task in open_tasks.items():
-        if item := items.get(n):
+        item = items.get(n)
+        if item and (item.correct or _changes_something(item.corrected, answers[n])):
             verdicts[n] = Verdict(
                 correct=item.correct,
                 expected=answers[n] if item.correct else item.corrected,
@@ -106,6 +107,11 @@ async def evaluation(state: GradeState, runtime: Runtime[Work]) -> Changes:
                 explanation="This couldn't be checked. Compare it with the example answer.",
             )
     return {"verdicts": verdicts}
+
+
+def _changes_something(corrected: str, answer: str) -> bool:
+    """A model can call an answer wrong, and then "correct" it to the same text or to nothing."""
+    return grading.normalize(corrected) not in ("", grading.normalize(answer))
 
 
 async def record(state: GradeState, runtime: Runtime[Work]) -> Changes:

@@ -36,7 +36,9 @@ def review_word(
     return word
 
 
-def due_words(session: Session, learner_id: int, language: str, limit: int) -> list[LearnerWord]:
+def due_words(
+    session: Session, learner_id: int, language: str, limit: int | None = None
+) -> list[LearnerWord]:
     """Words to review now, most overdue first."""
     return list(
         session.scalars(
@@ -61,7 +63,9 @@ def count_words(session: Session, learner_id: int, language: str) -> tuple[int, 
     return started, due
 
 
-def suggest_new_words(session: Session, learner_id: int, language: str, limit: int) -> list[Lexeme]:
+def suggest_new_words(
+    session: Session, learner_id: int, language: str, limit: int | None = None
+) -> list[Lexeme]:
     """The most common words at the learner's level that they haven't met yet."""
     met = select(LearnerWord.lexeme_id).where(LearnerWord.learner_id == learner_id)
     return list(

@@ -7,10 +7,10 @@ type Schemas = components['schemas']
 export type Language = Schemas['LanguageOut']
 export type Learner = Schemas['LearnerOut']
 export type Level = Schemas['LevelIn']['level']
-export type Source = Schemas['SourceOut']
+export type Source = Schemas['Source']
 export type ExerciseType = Schemas['ExerciseTypeOut']
 export type Exercise = Schemas['ExerciseOut']
-export type Step = Schemas['StepOut']
+export type Step = Schemas['Step']
 export type Verdict = Schemas['Verdict']
 export type Progress = Schemas['ProgressOut']
 
@@ -114,8 +114,8 @@ export function useExerciseTypes() {
   })
 }
 
-export function useStartExercise(learnerId: number) {
-  const queryClient = useQueryClient()
+/** Finishes when the agents have made the exercise. */
+export function useMakeExercise(learnerId: number) {
   return useMutation({
     mutationFn: (body: { language: string; type: string }) =>
       unwrap(
@@ -124,23 +124,6 @@ export function useStartExercise(learnerId: number) {
           body,
         }),
       ),
-    onMutate: () => queryClient.removeQueries({ queryKey: ['run'] }),
-  })
-}
-
-/** Follows an exercise while the agents make it. */
-export function useRun(learnerId: number, enabled: boolean) {
-  return useQuery({
-    queryKey: ['run'],
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/learners/{learner_id}/run', {
-          params: { path: { learner_id: learnerId } },
-        }),
-      ),
-    enabled,
-    refetchOnWindowFocus: false,
-    refetchInterval: (query) => (query.state.data?.state === 'running' ? 700 : false),
   })
 }
 

@@ -1,9 +1,4 @@
-import {
-  useAnswer,
-  type Exercise as ExerciseData,
-  type ExerciseType,
-  type Step,
-} from '../api/queries'
+import { useAnswer, type Exercise as ExerciseData, type ExerciseType } from '../api/queries'
 import { ExitLink } from './ExitLink'
 import { Papers } from './Papers'
 import { Questions } from './Questions'
@@ -14,17 +9,15 @@ export function Exercise({
   learnerId,
   exercise,
   type,
-  steps,
   onDone,
 }: {
   learnerId: number
   exercise: ExerciseData
   type: ExerciseType
-  steps: Step[]
   onDone: () => void
 }) {
   const answer = useAnswer(learnerId, exercise.id)
-  const isReadyMade = steps.some((step) => step.action === 'backup' && step.agent === 'code')
+  const isReadyMade = exercise.steps.some((step) => step.action === 'backup' && step.agent === 'code')
 
   return (
     <article data-exercise={type.key} className="space-y-6">
@@ -71,7 +64,7 @@ export function Exercise({
         </details>
         <details>
           <summary className="font-semibold">How this was made</summary>
-          <Steps steps={answer.data?.steps ?? steps} />
+          <Steps steps={answer.data?.steps ?? exercise.steps} />
         </details>
       </div>
     </article>

@@ -11,6 +11,7 @@ from coach.languages.pack import LanguagePack, load_packs
 from coach.llm import Models
 from coach.rag.embed import Embedder, LocalEmbedder
 from coach.rag.index import create_search_tables
+from coach.rag.techniques import Research, load_research
 from coach.services import knowledge
 
 
@@ -19,6 +20,7 @@ class AppContext:
     sessions: SessionFactory
     models: Models
     embedder: Embedder
+    research: Research
     # Every language the app offers, whether or not it's installed.
     packs: dict[str, LanguagePack]
     installer: Installer
@@ -32,7 +34,8 @@ def open_context(
     sessions = open_database(settings.data_dir / "coach.db")
     embedder = embedder or LocalEmbedder(settings.data_dir / "models")
     packs = load_packs(settings.languages_dir)
-    installer = Installer(settings, sessions, embedder)
+    research = load_research(settings.content_dir / "techniques.yaml")
+    installer = Installer(sessions, embedder, research, settings.crossref_url)
     with sessions.begin() as session:
         create_search_tables(session, embedder)
         installed = knowledge.installed_languages(session)
@@ -40,6 +43,6 @@ def open_context(
     for code in installed & packs.keys():
         installer.index_grammar(packs[code])
     try:
-        yield AppContext(sessions, models or Models(settings), embedder, packs, installer)
+        yield AppContext(sessions, models or Models(settings), embedder, research, packs, installer)
     finally:
         sessions.kw["bind"].dispose()

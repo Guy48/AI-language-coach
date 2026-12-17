@@ -3,9 +3,11 @@
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
+
+from pydantic import BaseModel
 
 
 class Action(StrEnum):
@@ -17,13 +19,12 @@ class Action(StrEnum):
     BACKUP = "backup"
 
 
-@dataclass
-class Step:
+class Step(BaseModel):
     # The agent, or "code".
     agent: str
     action: Action
     summary: str
-    detail: dict[str, Any] = field(default_factory=dict)
+    detail: dict[str, Any]
     duration_ms: int = 0
 
 
@@ -32,13 +33,13 @@ class Trace:
     steps: list[Step] = field(default_factory=list)
 
     def add(self, agent: str, action: Action, summary: str, **detail: Any) -> Step:
-        step = Step(agent, action, summary, detail)
+        step = Step(agent=agent, action=action, summary=summary, detail=detail)
         self.steps.append(step)
         return step
 
     @contextmanager
     def timed(self, agent: str, action: Action, summary: str, **detail: Any) -> Iterator[Step]:
-        """The step is visible while the work goes on, and gets its duration at the end."""
+        """Add a step, and measure how long the work in it takes."""
         step = self.add(agent, action, summary, **detail)
         started = time.perf_counter()
         try:
@@ -47,4 +48,4 @@ class Trace:
             step.duration_ms = round((time.perf_counter() - started) * 1000)
 
     def to_json(self) -> list[dict[str, Any]]:
-        return [asdict(step) for step in self.steps]
+        return [step.model_dump(mode="json") for step in self.steps]

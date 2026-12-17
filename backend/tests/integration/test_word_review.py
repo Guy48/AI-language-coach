@@ -44,12 +44,35 @@ def test_a_word_comes_back_in_another_sentence(session: Session):
     vocabulary.review_word(session, ANA, kato, Rating.Again, LONG_AGO)
     [due, *_] = word_review(session, ANA, "eo").tasks
     assert (due.prompt, due.answers) == ("Mi havas ____.", ["katoj"])
-    assert due.hint.endswith("Meaning: kato = cat"), "it isn't new any more"
+    assert due.hint == "Translated.\nMeaning: cat", "the word itself could be the answer"
 
 
-def test_a_sentence_never_gives_the_answer_away(session: Session):
-    domo = add_sentence(session, "domo", "Domo estas domo.")
+@pytest.mark.parametrize("text", ["Domo estas domo.", "Jen 2domo.", "Jen sinjoro Domo."])
+def test_a_sentence_needs_the_word_itself_exactly_once(session: Session, text: str):
+    domo = add_sentence(session, "domo", text)
     assert domo not in [task.word_id for task in word_review(session, ANA, "eo").tasks]
+    add_sentence(session, "domo", "Mi havas domon kaj domo.")
+    [task] = [task for task in word_review(session, ANA, "eo").tasks if task.word_id == domo]
+    assert task.prompt == "Mi havas domon kaj ____."
+
+
+def test_words_without_a_sentence_dont_block_the_ones_after_them(session: Session):
+    def add_word(lemma: str, rank: int) -> None:
+        word = Lexeme(
+            language="eo", lemma=lemma, pos="noun", gloss=lemma, frequency_rank=rank, level="A1"
+        )
+        session.add(word)
+        session.flush()
+        session.add(WordForm(lexeme_id=word.id, form=lemma))
+        session.flush()
+
+    for number in range(20):
+        add_word("senfrazo" + "o" * number, rank=10 + number)
+    for rank, lemma in enumerate(("hundo", "birdo"), start=50):
+        add_word(lemma, rank)
+        add_sentence(session, lemma, f"Jen {lemma}.")
+    answers = [task.answers for task in word_review(session, ANA, "eo").tasks]
+    assert answers == [["estas"], ["Kato"], ["granda"], ["hundo"], ["birdo"]]
 
 
 def test_without_sentences_there_is_nothing_to_review(session: Session):
@@ -65,6 +88,9 @@ def test_without_sentences_there_is_nothing_to_review(session: Session):
         ("hablar", "verb", "habló", "hablo", False),
         ("hablar", "verb", "hablo", "habló", False),
         ("Tochter", "noun", "Töchter", "Tochter", False),
+        # French has two right spellings of some forms
+        ("plaire", "verb", "plait", "plaît", True),
+        ("plaire", "verb", "plaît", "plait", True),
         # The dictionary lists these as forms too, but they are the same word without its accent
         ("día", "noun", "día", "dia", True),
         ("oír", "verb", "oír", "oir", True),

@@ -1,35 +1,19 @@
-import {
-  useExerciseTypes,
-  useRun,
-  useStartExercise,
-  type ExerciseType,
-  type Step,
-} from '../api/queries'
+import { useExerciseTypes, useMakeExercise, type ExerciseType } from '../api/queries'
 import { Exercise } from './Exercise'
 import { ExitLink } from './ExitLink'
 
 /** Pick an exercise, wait while it is made, then do it. */
 export function Practice({ learnerId, language }: { learnerId: number; language: string }) {
   const types = useExerciseTypes()
-  const start = useStartExercise(learnerId)
-  const run = useRun(learnerId, start.isSuccess)
-  const type = types.data?.find((item) => item.key === run.data?.exercise?.type)
-  const problem =
-    types.error?.message ?? start.error?.message ?? run.error?.message ?? run.data?.error
+  const make = useMakeExercise(learnerId)
+  const type = types.data?.find((item) => item.key === make.data?.type)
+  const problem = types.error?.message ?? make.error?.message
 
-  if (start.isSuccess && run.data?.exercise && type) {
+  if (make.isPending) return <Loading />
+  if (make.data && type) {
     return (
-      <Exercise
-        learnerId={learnerId}
-        exercise={run.data.exercise}
-        type={type}
-        steps={run.data.steps}
-        onDone={start.reset}
-      />
+      <Exercise learnerId={learnerId} exercise={make.data} type={type} onDone={make.reset} />
     )
-  }
-  if (start.isPending || (start.isSuccess && !problem)) {
-    return <Loading steps={run.data?.steps ?? []} />
   }
   return (
     <section className="space-y-6">
@@ -40,7 +24,7 @@ export function Practice({ learnerId, language }: { learnerId: number; language:
           <Choice
             key={item.key}
             type={item}
-            onStart={() => start.mutate({ language, type: item.key })}
+            onStart={() => make.mutate({ language, type: item.key })}
           />
         ))}
       </ul>
@@ -76,13 +60,7 @@ function Choice({ type, onStart }: { type: ExerciseType; onStart: () => void }) 
   )
 }
 
-/** The agents work in this order, which tells how far along the exercise is. */
-const ORDER = ['learning', 'retrieval', 'generation', 'code']
-
-function Loading({ steps }: { steps: Step[] }) {
-  // The furthest step, because an agent sometimes has to write an exercise again.
-  const furthest = Math.max(-1, ...steps.map((step) => ORDER.indexOf(step.agent)))
-  const share = (furthest + 1.5) / (ORDER.length + 1)
+function Loading() {
   return (
     <section className="space-y-6">
       <ExitLink />
@@ -91,13 +69,9 @@ function Loading({ steps }: { steps: Step[] }) {
         <div
           role="progressbar"
           aria-label="Making your exercise"
-          aria-valuenow={Math.round(share * 100)}
           className="mx-auto h-3 max-w-md overflow-hidden rounded-full bg-line"
         >
-          <div
-            className="h-full rounded-full bg-brand transition-[width] duration-700 motion-reduce:transition-none"
-            style={{ width: `${share * 100}%` }}
-          />
+          <div className="loading h-full rounded-full bg-brand" />
         </div>
       </div>
     </section>

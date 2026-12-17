@@ -53,58 +53,78 @@ meanings:
   ahnung: {pos: noun, gloss: "idea, clue"}
   alter: {pos: noun, gloss: "age"}
   arbeit: {pos: noun, gloss: "work"}
+  ärger: {pos: noun, gloss: "trouble; anger"}
   bedeuten: {pos: verb, gloss: "to mean"}
   bild: {pos: noun, gloss: "picture"}
   bitte: {pos: adverb, gloss: "please"}
   bloß: {pos: adverb, gloss: "only, just"}
   damit: {pos: adverb, gloss: "with it, with that"}
-  danke: {pos: interjection, gloss: "thank you"}
   dank: {pos: noun, gloss: "thanks"}
+  danke: {pos: interjection, gloss: "thank you"}
   denken: {pos: verb, gloss: "to think"}
   denn: {pos: conjunction, gloss: "because"}
   doch: {pos: adverb, gloss: "but, after all"}
+  dran: {pos: adverb, gloss: "on it; next in turn"}
+  drauf: {pos: adverb, gloss: "on it, on top"}
   eben: {pos: adverb, gloss: "just"}
+  ei: {pos: noun, gloss: "egg"}
   eigentlich: {pos: adverb, gloss: "actually"}
   endlich: {pos: adverb, gloss: "finally"}
   etwas: {pos: pronoun, gloss: "something"}
   fall: {pos: noun, gloss: "case; fall"}
   feind: {pos: noun, gloss: "enemy"}
+  fernsehen: {pos: noun, gloss: "television, TV"}
   fertig: {pos: adjective, gloss: "finished, ready"}
+  französisch: {pos: noun, gloss: "French (language)"}
   gar: {pos: adverb, gloss: "at all"}
+  geduld: {pos: noun, gloss: "patience"}
   genau: {pos: adverb, gloss: "exactly"}
   gerade: {pos: adverb, gloss: "just, right now"}
   geschichte: {pos: noun, gloss: "story; history"}
   gleich: {pos: adjective, gloss: "same, equal"}
   glück: {pos: noun, gloss: "luck; happiness"}
+  gras: {pos: noun, gloss: "grass"}
   grund: {pos: noun, gloss: "reason"}
   haben: {pos: verb, gloss: "to have"}
   hilfe: {pos: noun, gloss: "help"}
+  hunger: {pos: noun, gloss: "hunger"}
   immer: {pos: adverb, gloss: "always"}
   ja: {pos: interjection, gloss: "yes"}
   klasse: {pos: noun, gloss: "class"}
   klingen: {pos: verb, gloss: "to sound"}
+  kraft: {pos: noun, gloss: "strength, power"}
   kumpel: {pos: noun, gloss: "mate, buddy"}
+  laden: {pos: noun, gloss: "shop"}
   legen: {pos: verb, gloss: "to lay, to put down"}
+  lehrer: {pos: noun, gloss: "teacher"}
   leid: {pos: adjective, gloss: "sorry"}
   licht: {pos: noun, gloss: "light"}
   lieb: {pos: adjective, gloss: "dear, kind"}
+  mittagessen: {pos: noun, gloss: "lunch"}
+  nähe: {pos: noun, gloss: "closeness, area nearby"}
   natürlich: {pos: adverb, gloss: "of course"}
   ordnung: {pos: noun, gloss: "order"}
   plan: {pos: noun, gloss: "plan"}
   raum: {pos: noun, gloss: "room, space"}
   recht: {pos: adjective, gloss: "right"}
+  regen: {pos: noun, gloss: "rain"}
+  rücken: {pos: noun, gloss: "back"}
   schaffen: {pos: verb, gloss: "to manage, to get done"}
   schatz: {pos: noun, gloss: "treasure; darling"}
   schuld: {pos: noun, gloss: "fault, guilt"}
   schwer: {pos: adjective, gloss: "heavy; difficult"}
   sein: {pos: verb, gloss: "to be"}
   setzen: {pos: verb, gloss: "to put, to set"}
+  sonne: {pos: noun, gloss: "sun"}
   spiel: {pos: noun, gloss: "game"}
   stellen: {pos: verb, gloss: "to put"}
+  sturm: {pos: noun, gloss: "storm"}
   typ: {pos: noun, gloss: "guy; type"}
   uhr: {pos: noun, gloss: "clock; o'clock"}
+  vergnügen: {pos: noun, gloss: "pleasure"}
   verstehen: {pos: verb, gloss: "to understand"}
   wagen: {pos: noun, gloss: "car"}
+  weihnachten: {pos: noun, gloss: "Christmas"}
   werden: {pos: verb, gloss: "to become; will"}
   wirklich: {pos: adverb, gloss: "really"}
   wort: {pos: noun, gloss: "word"}
@@ -113,6 +133,7 @@ meanings:
   zurück: {pos: adverb, gloss: "back"}
 # Rare words that look like a form of a common one, and foreign words from subtitles.
 leave_out: [
-  andere, anderes, denke, gerne, glaube, großer, herzen, jungen, kleiner, lass, letzter, lieber,
-  mom, neues, sage, schulen, sichern, stunden, tagen, verdammen, warte, weiß, weißen, würde,
+  andere, anderes, denke, erster, esse, gerne, glaube, großer, großes, gute, guter, gutes, herzen,
+  jungen, kleiner, lass, letzter, lieber, mom, muss, neues, sage, schulen, sichern, stunden, tagen,
+  verdammen, warte, weiß, weiße, weißen, würde,
 ]

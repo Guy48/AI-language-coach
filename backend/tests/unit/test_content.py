@@ -26,19 +26,21 @@ def test_every_language_can_greet(pack: LanguagePack):
     assert "{name}" in pack.greeting
 
 
-def test_every_technique_cites_papers_that_exist():
-    research = load_research(Settings().content_dir / "techniques.yaml")
+def test_every_technique_and_exercise_cites_papers_that_exist():
+    research = load_research(REAL.content_dir / "techniques.yaml")
     assert len(research.techniques) == 10
-    assert all(technique.sources for technique in research.techniques)
-    cited = {id for technique in research.techniques for id in technique.sources}
-    assert cited == {source.id for source in research.sources}
-    assert {exercise.source_id for exercise in CATALOG.values()} <= cited
+    assert all(technique.sources for technique in research.techniques.values())
+    cited = {source.id for item in research.techniques.values() for source in item.sources}
+    assert cited == research.sources.keys()
+    for exercise in CATALOG.values():
+        assert exercise.source_id in research.sources
+        assert set(exercise.techniques) <= research.techniques.keys()
 
 
 def test_search_questions_point_at_real_documents():
     research = load_research(REAL.content_dir / "techniques.yaml")
-    known = {f"research/{source.id}" for source in research.sources}
-    known |= {f"techniques/{technique.key}" for technique in research.techniques}
+    known = {f"research/{id}" for id in research.sources}
+    known |= {f"techniques/{key}" for key in research.techniques}
     for code, pack in load_packs(REAL.languages_dir).items():
         cases = retrieval.load_cases(
             REAL.evals_dir / "retrieval_cases.yaml",

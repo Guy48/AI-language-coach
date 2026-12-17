@@ -8,7 +8,7 @@ from coach.agents.agent import MAX_ROUNDS
 from coach.agents.ask import NOT_COVERED, ask
 from coach.agents.grade import grade_exercise
 from coach.agents.make import make_exercise
-from coach.agents.trace import Trace
+from coach.agents.trace import Step
 from coach.context import AppContext
 from coach.db.models import WordForm
 from coach.exercises.content import Content
@@ -40,17 +40,16 @@ DRAFT: dict[str, Any] = {
 }
 
 
-async def make(context: AppContext, kind: str = "grammar_practice") -> tuple[int, Content, Trace]:
-    trace = Trace()
-    exercise_id = await make_exercise(context, trace, ANA, "eo", kind)
-    with context.sessions() as session:
-        row = practice.get_exercise(session, ANA, exercise_id)
-    assert row.steps == trace.to_json()
-    return exercise_id, Content.model_validate(row.content), trace
+async def make(
+    context: AppContext, kind: str = "grammar_practice"
+) -> tuple[int, Content, list[Step]]:
+    """Returns the exercise's ID, its content, and what the agents did."""
+    row = await make_exercise(context, ANA, "eo", kind)
+    return row.id, Content.model_validate(row.content), [Step(**step) for step in row.steps]
 
 
-def steps(trace: Trace, action: str) -> list[tuple[str, str]]:
-    return [(step.agent, step.summary) for step in trace.steps if step.action == action]
+def steps(trace: list[Step], action: str) -> list[tuple[str, str]]:
+    return [(step.agent, step.summary) for step in trace if step.action == action]
 
 
 # --- Making an exercise --------------------------------------------------------------------
@@ -77,6 +76,12 @@ async def test_the_agents_work_together(context: AppContext, models: FakeModels)
         ({"source_ids": []}, "Cite at least one"),
         ({"tasks": DRAFT["tasks"][:1]}, "Write 3 to 6 tasks"),
         ({"tasks": DRAFT["tasks"] * 3}, "Write 3 to 6 tasks"),
+        ({"tasks": DRAFT["tasks"][:1] * 3}, "a question of its own"),
+        ({"intro": " "}, "The intro is empty"),
+        (
+            {"tasks": [*DRAFT["tasks"], {"question": "", "answers": ["Domo"]}]},
+            "a question of its own",
+        ),
         (
             {"tasks": [*DRAFT["tasks"], {"question": "Hi", "answers": []}]},
             "Task 4 needs an answer",
@@ -141,7 +146,7 @@ async def test_a_model_is_told_why_its_tool_call_failed(context: AppContext, mod
     models.replies = [PLAN, wrong, FOUND_IT, DRAFT]
     _, content, trace = await make(context)
     assert "Find keys with coach_list_grammar" in models.prompts[2]
-    assert any("past" in step.detail.get("error", "") for step in trace.steps)
+    assert any("past" in step.detail.get("error", "") for step in trace)
     assert content.grammar_key == "plural", "code fetched the right note"
 
 
@@ -247,6 +252,19 @@ async def test_an_answer_the_model_skipped_is_not_called_wrong(
     assert "couldn't be checked" in verdicts[2].explanation
 
 
+@pytest.mark.parametrize("corrected", ["la katoj estas granda.", ""])
+async def test_a_model_that_contradicts_itself_is_not_believed(
+    context: AppContext, models: FakeModels, corrected: str
+):
+    models.replies = [PLAN, LOOKUPS, FOUND_IT, DRAFT]
+    exercise_id, _, _ = await make(context)
+    models.replies = [{"items": [judge(3, correct=False, corrected=corrected)]}]
+    answers = ["Kato estas granda", "Domo estas granda", "La katoj estas granda"]
+    verdicts = await grade_exercise(context, ANA, exercise_id, answers)
+    assert [verdict.correct for verdict in verdicts] == [True, True, None]
+    assert verdicts[2].expected == "Katoj estas granda."
+
+
 async def test_a_word_in_another_form_is_explained(context: AppContext):
     exercise_id, _, _ = await make(context, "word_review")
     verdicts = await grade_exercise(context, ANA, exercise_id, ["estas", "katoj", "domo"])
@@ -274,7 +292,7 @@ async def test_a_failing_model_never_hides_what_was_found(context: AppContext, m
     _, _, trace = await make(context)
     tools = [tool for agent, tool in steps(trace, "tool") if agent == "retrieval"]
     assert len(tools) == 3, "nothing was looked up twice"
-    errors = [step.detail["error"] for step in trace.steps if "error" in step.detail]
+    errors = [step.detail["error"] for step in trace if "error" in step.detail]
     assert errors == [str(ModelError("There is no model."))]
 
 

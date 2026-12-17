@@ -38,6 +38,7 @@ SKIPPED_SENSES = {
 }  # fmt: skip
 # A word whose main meaning is one of these is left out altogether.
 UNSUITABLE = {"offensive", "slur", "vulgar"}
+AGENT_NOUN = re.compile(r"^agent noun of \w+\W*")
 LETTER_NAME = re.compile(r"^(the )?name of the .*letter", re.IGNORECASE)
 # Rows in Kaikki's form lists that describe the table, or name the helper verb ("haben").
 NOT_FORMS = {"table-tags", "inflection-template", "class", "romanization", "auxiliary"}
@@ -193,12 +194,15 @@ def _read_dictionary(
             own_word = POS[entry["pos"]] in GRAMMAR_POS
             skipped = SKIPPED_SENSES - {"form-of", "alt-of"} if own_word else SKIPPED_SENSES
             for sense in entry.get("senses", ()):
-                if not own_word:
+                tags = set(sense.get("tags", ()))
+                if "agent" in tags:
+                    tags.discard("form-of")  # "Lehrer" (teacher) isn't a form of "lehren" (teach)
+                elif not own_word:
                     form_of[word].update(
                         target["word"].lower() for target in sense.get("form_of", ())
                     )
-                if sense.get("glosses") and not skipped & set(sense.get("tags", ())):
-                    glosses.append(_shorten(sense["glosses"][-1]))
+                if sense.get("glosses") and not skipped & tags:
+                    glosses.append(_shorten(AGENT_NOUN.sub("", sense["glosses"][-1])))
             glosses = [gloss for gloss in dict.fromkeys(glosses) if gloss]
             if glosses:
                 forms = {

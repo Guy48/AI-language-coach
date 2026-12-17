@@ -3,22 +3,15 @@
 from typing import Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 from coach.api.context import Context
-from coach.languages.install import InstallState
+from coach.languages.install import InstallStatus
 from coach.languages.pack import Download, get_pack
 from coach.services import knowledge
 from coach.services.errors import NotReadyError
 
 router = APIRouter(tags=["languages"])
-
-
-class InstallOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    state: InstallState
-    step: str
 
 
 class LanguageOut(BaseModel):
@@ -31,7 +24,7 @@ class LanguageOut(BaseModel):
     # What installing it now would fetch.
     downloads: list[Download]
     # Set once an installation has started.
-    installation: InstallOut | None
+    installation: InstallStatus | None
 
 
 class ConsentIn(BaseModel):
@@ -51,7 +44,7 @@ def list_languages(context: Context) -> list[LanguageOut]:
             greeting=pack.greeting,
             installed=pack.code in installed,
             downloads=context.installer.needed_downloads(pack),
-            installation=context.installer.statuses.get(pack.code),  # pyright: ignore[reportArgumentType]
+            installation=context.installer.statuses.get(pack.code),
         )
         for pack in context.packs.values()
     ]

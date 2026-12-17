@@ -26,8 +26,14 @@ def find_problems(
     ):
         problems.append("The text is too hard, or in the wrong language. Use common words.")
 
+    if not draft.intro.strip():
+        problems.append("The intro is empty.")
+    questions = {normalize(task.question) for task in draft.tasks}
+    if "" in questions or len(questions) < len(draft.tasks):
+        problems.append("Give every task a question of its own.")
+
     for number, task in enumerate(draft.tasks, start=1):
-        if not task.answers:
+        if not normalize(" ".join(task.answers)):
             problems.append(f"Task {number} needs an answer.")
         if exercise.teaches_grammar:
             for answer in task.answers:

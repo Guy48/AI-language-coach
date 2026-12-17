@@ -245,7 +245,7 @@ def create_server(
                     title=document.title,
                     level=document.level,
                     text=document.text,
-                    sources=[Citation.of(s) for s in knowledge.sources_of(session, document)],
+                    sources=[Citation.of(s) for s in context.research.sources_of(document)],
                 )
                 for document in found
             ]

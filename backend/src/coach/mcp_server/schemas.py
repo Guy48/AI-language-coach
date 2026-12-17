@@ -5,7 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from coach.db.models import Lexeme, Source
+from coach.db.models import Lexeme
+from coach.rag.techniques import Source
 
 Level = Literal["A1", "A2", "B1", "B2"]
 Recall = Literal["again", "hard", "good", "easy"]

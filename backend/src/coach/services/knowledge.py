@@ -1,19 +1,9 @@
-"""Reading words, sentences, grammar notes and research."""
-
-from collections.abc import Collection as AnyCollection
+"""Reading words, sentences and grammar notes."""
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
-from coach.db.models import (
-    Document,
-    Lexeme,
-    Sentence,
-    SentenceWord,
-    Source,
-    Technique,
-    WordForm,
-)
+from coach.db.models import Document, Lexeme, Sentence, SentenceWord, WordForm
 from coach.languages.importers import tokenize
 from coach.rag.index import Collection
 from coach.services.errors import NotFoundError
@@ -21,25 +11,6 @@ from coach.services.errors import NotFoundError
 
 def installed_languages(session: Session) -> set[str]:
     return set(session.scalars(select(Lexeme.language).distinct()))
-
-
-def list_techniques(session: Session) -> list[Technique]:
-    return list(session.scalars(select(Technique).options(selectinload(Technique.sources))))
-
-
-def sources_of(session: Session, document: Document) -> list[Source]:
-    """The papers to cite for a document."""
-    match document.collection:
-        case Collection.TECHNIQUES:
-            return session.get_one(Technique, document.key).sources
-        case Collection.RESEARCH:
-            return [session.get_one(Source, document.key)]
-        case _:
-            return []
-
-
-def get_sources(session: Session, ids: AnyCollection[str]) -> list[Source]:
-    return list(session.scalars(select(Source).where(Source.id.in_(ids))))
 
 
 def list_grammar(session: Session, language: str) -> list[Document]:
@@ -83,7 +54,7 @@ def find_words(session: Session, language: str, query: str, limit: int) -> list[
     )
 
 
-def find_sentences(session: Session, lexeme_id: int, limit: int) -> list[Sentence]:
+def find_sentences(session: Session, lexeme_id: int, limit: int | None = None) -> list[Sentence]:
     """Example sentences for a word, easiest first."""
     return list(
         session.scalars(

@@ -54,9 +54,11 @@ meanings:
   assez: {pos: adverb, gloss: "enough; quite"}
   bonjour: {pos: interjection, gloss: "hello"}
   bureau: {pos: noun, gloss: "office; desk"}
+  causer: {pos: verb, gloss: "to cause; to chat"}
   chambre: {pos: noun, gloss: "bedroom"}
   chance: {pos: noun, gloss: "luck; chance"}
   changer: {pos: verb, gloss: "to change"}
+  chanteur: {pos: noun, gloss: "singer"}
   chef: {pos: noun, gloss: "boss, chief"}
   cher: {pos: adjective, gloss: "dear; expensive"}
   chien: {pos: noun, gloss: "dog"}
@@ -78,12 +80,14 @@ meanings:
   histoire: {pos: noun, gloss: "story; history"}
   ignorer: {pos: verb, gloss: "not to know; to ignore"}
   importer: {pos: verb, gloss: "to matter; to import"}
+  joueur: {pos: noun, gloss: "player"}
   juste: {pos: adjective, gloss: "fair; just"}
   livre: {pos: noun, gloss: "book"}
   mal: {pos: adverb, gloss: "badly"}
   malade: {pos: adjective, gloss: "ill"}
   manquer: {pos: verb, gloss: "to miss; to lack"}
   meilleur: {pos: noun, gloss: "better, best"}
+  menteur: {pos: noun, gloss: "liar"}
   merci: {pos: interjection, gloss: "thank you"}
   mieux: {pos: adverb, gloss: "better"}
   moins: {pos: adverb, gloss: "less"}
@@ -109,8 +113,10 @@ meanings:
   tirer: {pos: verb, gloss: "to pull; to shoot"}
   truc: {pos: noun, gloss: "thing; trick"}
   type: {pos: noun, gloss: "guy; type"}
+  vendeur: {pos: noun, gloss: "seller, shop assistant"}
   vie: {pos: noun, gloss: "life"}
   voler: {pos: verb, gloss: "to fly; to steal"}
+  voleur: {pos: noun, gloss: "thief"}
 # Rare words that look like a form of a common one, and foreign words from subtitles.
 leave_out: [
   a-t-il, ca, dit, parti, plait, puis-je,

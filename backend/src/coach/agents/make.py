@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from coach.agents.agent import open_agent
 from coach.agents.trace import Action, Trace
 from coach.context import AppContext
+from coach.db.models import Exercise
 from coach.exercises import checks, ready_made
 from coach.exercises.catalog import CATALOG, ExerciseType
 from coach.exercises.content import Content, Draft, Task
@@ -277,10 +278,10 @@ GRAPH = build_graph()
 
 
 async def make_exercise(
-    app: AppContext, trace: Trace, learner_id: int, language: str, exercise_key: str
-) -> int:
-    """Make an exercise and return its ID. `trace` shows the progress."""
-    exercise = CATALOG[exercise_key]
+    app: AppContext, learner_id: int, language: str, exercise_key: str
+) -> Exercise:
+    """Make an exercise and save it."""
+    exercise, trace = CATALOG[exercise_key], Trace()
     if exercise.brief:
         work = Work(app, trace, learner_id, language, exercise)
         start: Any = {"drafts": 0, "problems": []}
@@ -291,10 +292,9 @@ async def make_exercise(
             content = ready_made.word_review(session, learner_id, language)
         trace.add("code", Action.DECISION, f"Picked {len(content.tasks)} words to practise")
     with app.sessions.begin() as session:
-        row = practice.save_exercise(
+        return practice.save_exercise(
             session, learner_id, language, exercise_key, content.model_dump(), trace.to_json()
         )
-        return row.id
 
 
 def to_json(value: Any) -> str:
