@@ -1,35 +1,48 @@
 import { useExerciseTypes, useMakeExercise, type ExerciseType } from '../api/queries'
 import { useSaved } from '../saved'
 import { Exercise } from './Exercise'
-import { ExitLink } from './ExitLink'
 
 /** Pick an exercise, wait while it is made, then do it. */
 export function Practice({ learnerId, language }: { learnerId: number; language: string }) {
   const types = useExerciseTypes()
   const make = useMakeExercise(learnerId)
   const [words] = useSaved('words', '5')
-  const type = types.data?.find((item) => item.key === make.data?.type)
-  const problem = types.error?.message ?? make.error?.message
+  const type = types.data?.find((item) => item.key === make.variables?.type)
 
-  if (make.isPending) return <Loading />
-  if (make.data && type) {
+  function start(type: string) {
+    make.mutate({ language, type, words: Number(words) as 5 | 10 | 15 })
+  }
+
+  // `make.reset` goes back to the choice.
+  if (type && !make.isIdle) {
     return (
-      <Exercise learnerId={learnerId} exercise={make.data} type={type} onDone={make.reset} />
+      <div className="space-y-6">
+        <button type="button" className="font-semibold text-soft hover:text-ink" onClick={make.reset}>
+          <span aria-hidden>←</span> Choose another exercise
+        </button>
+        {make.isPending && <Loading />}
+        {make.isError && (
+          <Failure reason={make.error.message} onRetry={() => start(type.key)} />
+        )}
+        {make.data && (
+          <Exercise
+            learnerId={learnerId}
+            exercise={make.data}
+            type={type}
+            onNext={() => start(type.key)}
+            onLeave={make.reset}
+          />
+        )}
+      </div>
     )
   }
   return (
     <section className="space-y-6">
       <h2 className="text-3xl">What would you like to practise?</h2>
-      {problem && <p role="alert">{problem}</p>}
+      {types.isError && <p role="alert">{types.error.message}</p>}
       <ul className="space-y-4">
         {types.data?.map((item) => (
-          <Choice
-            key={item.key}
-            type={item}
-            onStart={() =>
-              make.mutate({ language, type: item.key, words: Number(words) as 5 | 10 | 15 })
-            }
-          />
+          <Choice key={item.key} type={item} onStart={() => start(item.key)} />
         ))}
       </ul>
     </section>
@@ -66,18 +79,27 @@ function Choice({ type, onStart }: { type: ExerciseType; onStart: () => void }) 
 
 function Loading() {
   return (
-    <section className="space-y-6">
-      <ExitLink />
-      <div className="panel space-y-5 py-14 text-center">
-        <p className="text-xl font-semibold">Making your exercise</p>
-        <div
-          role="progressbar"
-          aria-label="Making your exercise"
-          className="mx-auto h-3 max-w-md overflow-hidden rounded-full bg-line"
-        >
-          <div className="loading h-full rounded-full bg-brand" />
-        </div>
+    <div className="panel space-y-5 py-14 text-center">
+      <p className="text-xl font-semibold">Making your exercise</p>
+      <div
+        role="progressbar"
+        aria-label="Making your exercise"
+        className="mx-auto h-3 max-w-md overflow-hidden rounded-full bg-line"
+      >
+        <div className="loading h-full rounded-full bg-brand" />
       </div>
-    </section>
+    </div>
+  )
+}
+
+function Failure({ reason, onRetry }: { reason: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="panel space-y-5">
+      <h2 className="text-2xl">This exercise couldn’t be made</h2>
+      <p>{reason}</p>
+      <button type="button" className="button" onClick={onRetry}>
+        Try again
+      </button>
+    </div>
   )
 }

@@ -163,12 +163,11 @@
 
   /* A correction written above the learner's own words. */
   .corrected {
-    display: inline-block;
-    padding-top: 0.35rem;
     ruby-align: center;
   }
 
   .corrected del {
+    display: inline-block;
     color: var(--soft);
     text-decoration-color: var(--bad);
   }

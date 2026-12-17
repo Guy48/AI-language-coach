@@ -1,7 +1,7 @@
 """One agent: its own model, its own MCP tools, and a record of every step."""
 
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -33,8 +33,10 @@ class Agent:
             raise RuntimeError(error)
         return data
 
-    async def explore(self, system: str, prompt: str) -> list[tuple[str, Any]]:
-        """Let the model use its tools until it has what it needs.
+    async def explore(
+        self, system: str, prompt: str, is_enough: Callable[[list[tuple[str, Any]]], bool]
+    ) -> list[tuple[str, Any]]:
+        """Let the model use its tools until it stops, or until code sees that it has enough.
 
         Returns the name and result of every call that worked. If the model fails, what it
         found until then is still returned.
@@ -62,6 +64,8 @@ class Agent:
                 messages.append(ToolMessage(content, tool_call_id=call["id"]))
                 if not error:
                     found.append((call["name"], data))
+            if is_enough(found):
+                break
         return found
 
     async def write[T: BaseModel](

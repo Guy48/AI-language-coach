@@ -82,7 +82,7 @@ function ModelForm({ settings }: { settings: Settings }) {
         {!provider.needs_key && (
           <p className="text-soft">
             {provider.models.length > 0 ? (
-              'These are the models on this computer. They are free and private, but slower.'
+              'These are the models on this computer. They are free and private, but slower, and small ones make mistakes in the exercises they write.'
             ) : (
               <>
                 No models found. Install and start{' '}

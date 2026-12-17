@@ -171,7 +171,8 @@ def open_model(provider: str, model: str, key: str = "") -> OpenModel:
     if not key and not has_key(provider):
         raise ModelError(f"{PROVIDERS[provider].name} needs an API key.")
     options: dict[str, Any] = PROVIDERS[provider].options | ({"api_key": key} if key else {})
-    client = init_chat_model(model, model_provider=provider, max_retries=2, **options)
+    # A busy provider often recovers within the half minute that these retries take.
+    client = init_chat_model(model, model_provider=provider, max_retries=6, **options)
     return OpenModel(PROVIDERS[provider], model, client)
 
 

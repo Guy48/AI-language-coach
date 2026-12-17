@@ -19,14 +19,16 @@ export function Questions({
   checking,
   problem,
   onSubmit,
-  onDone,
+  onNext,
+  onLeave,
 }: {
   exercise: Exercise
   verdicts: Verdict[] | undefined
   checking: boolean
   problem: string | undefined
   onSubmit: (answers: string[]) => void
-  onDone: () => void
+  onNext: () => void
+  onLeave: () => void
 }) {
   const [answers, setAnswers] = useState(() => exercise.tasks.map(() => ''))
   const empty = answers.filter((answer) => !answer.trim()).length
@@ -67,7 +69,7 @@ export function Questions({
                 {after === undefined ? (
                   <>
                     <p className="font-semibold">{task.prompt}</p>
-                    {answer}
+                    <div className={verdict && 'pt-2'}>{answer}</div>
                   </>
                 ) : (
                   <p className="text-xl">
@@ -91,10 +93,10 @@ export function Questions({
           <p role="status" className="mr-auto text-xl font-bold">
             {describeResult(verdicts)}
           </p>
-          <a href="#home" className="link font-semibold">
-            Back to home
-          </a>
-          <button type="button" className="button" onClick={onDone}>
+          <button type="button" className="link font-semibold" onClick={onLeave}>
+            Choose another exercise
+          </button>
+          <button type="button" className="button" onClick={onNext}>
             Next exercise
           </button>
         </div>

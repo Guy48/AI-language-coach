@@ -23,7 +23,7 @@ class ProviderOut(BaseModel):
 class ModelOut(BaseModel):
     provider: str
     model: str
-    # False when its key is missing. Exercises are ready-made then.
+    # False when its key is missing. Only word reviews work then.
     is_ready: bool
     providers: list[ProviderOut]
 

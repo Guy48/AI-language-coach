@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from coach.agents.make import Changes, Work, to_json
 from coach.agents.trace import Action, Trace
 from coach.context import AppContext
-from coach.exercises import grading, ready_made
+from coach.exercises import grading, word_review
 from coach.exercises.catalog import CATALOG
 from coach.exercises.content import Content, Verdict
 from coach.llm import ModelError
@@ -51,7 +51,7 @@ async def check_by_code(state: GradeState, runtime: Runtime[Work]) -> Changes:
         for task, answer in zip(state["content"].tasks, state["answers"], strict=True):
             forms = set()
             if task.word_id:
-                forms = ready_made.other_forms(session, task.word_id, task.answers[0])
+                forms = word_review.other_forms(session, task.word_id, task.answers[0])
             verdicts.append(grading.grade(task, answer, forms))
     sure = len(verdicts) - verdicts.count(None)
     work.trace.add("code", Action.CHECK, f"Graded {sure} of {len(verdicts)} answers by rule")

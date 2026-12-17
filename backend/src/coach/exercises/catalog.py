@@ -13,7 +13,8 @@ class ExerciseType:
     source_id: str
     # Keys of the learning techniques it is built on, most important first.
     techniques: tuple[str, ...]
-    # What the Generation agent is asked to write. Empty when code makes the exercise.
+    # What the Generation agent is asked to write, with {language} for the language's name. Empty
+    # when code makes the exercise.
     brief: str = ""
     # It teaches a grammar note. The others are about an everyday theme.
     teaches_grammar: bool = False
@@ -49,7 +50,7 @@ GRAMMAR_PRACTICE = ExerciseType(
         "not used in the tasks.\n"
         "tasks: 4 short English sentences to translate, easiest first. Each question is only the "
         "sentence. Every translation must need the rule. In `answers`, give each correct "
-        "translation a learner might write, the most natural first."
+        "{language} translation a learner might write, the most natural first."
     ),
 )
 
@@ -67,9 +68,9 @@ READING = ExerciseType(
         "spaced-repetition",
     ),
     brief=(
-        "intro: a text of 60 to 100 words about the theme, in the language being learned. Use "
-        "common words that suit the level, and as many of the given words as fit naturally. "
-        "No title and no translation.\n"
+        "intro: a text in {language}, of 60 to 100 words, about the theme. Use common words that "
+        "suit the level, and as many of the given words as fit naturally. No title and no "
+        "translation.\n"
         "tasks: 4 questions in English about the text, each answerable in a few words. In "
         "`answers`, give 1 to 3 short correct answers in English."
     ),

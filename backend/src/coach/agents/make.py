@@ -1,11 +1,11 @@
 """The graph that makes an exercise.
 
 The Learning agent decides what it is about, the Retrieval agent finds material, the Generation
-agent writes it, and code checks the result. Every model call has a backup written in code, so
-there is always an exercise.
+agent writes it, and code checks the result. A bad version is sent back with the reasons.
 """
 
 import json
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, TypedDict
@@ -18,15 +18,22 @@ from coach.agents.agent import open_agent
 from coach.agents.trace import Action, Trace
 from coach.context import AppContext
 from coach.db.models import Exercise
-from coach.exercises import checks, ready_made
+from coach.exercises import checks, word_review
 from coach.exercises.catalog import CATALOG, ExerciseType
 from coach.exercises.content import Content, Draft, Task
 from coach.llm import ModelError
 from coach.mcp_server.server import AgentRole
 from coach.rag.index import Collection
 from coach.services import practice
+from coach.services.errors import NotReadyError
 
-MAX_DRAFTS = 2
+logger = logging.getLogger(__name__)
+
+MAX_DRAFTS = 3
+# Small models can write a whole paragraph here, and make things up.
+LONGEST_REASON = 200
+# What the Generation agent gets to read. More makes a local model much slower.
+MOST_PASSAGES, MOST_SENTENCES = 2, 8
 DEFAULT_THEME = "a normal day"
 # Models often start a task with this, although the app adds its own.
 LABEL = re.compile(r"^translate[^:]*:\s*", re.IGNORECASE)
@@ -74,6 +81,7 @@ class MakeState(TypedDict):
     sentences: list[str]
     draft: Draft | None
     drafts: int
+    # Why there is no exercise yet, in words for the agent and the learner.
     problems: list[str]
     content: Content
 
@@ -115,6 +123,8 @@ async def learning(state: MakeState, runtime: Runtime[Work]) -> Changes:
         except ModelError as error:
             work.trace.add(agent.role, Action.BACKUP, "Chose by rule instead", why=str(error))
             plan = plan_by_rule(profile, topics, [past["focus"] for past in history])
+        if len(plan.reason) > LONGEST_REASON:
+            plan.reason = ""
         work.trace.add(agent.role, Action.DECISION, f"Chose {plan.focus}", reason=plan.reason)
     return {"plan": plan, "level": profile["level"], "words": all_words}
 
@@ -132,39 +142,64 @@ def plan_by_rule(profile: dict, topics: list[dict], recent: list[str]) -> Plan:
     return Plan(focus=topic["key"], reason=f"“{topic['title']}” is a good next step.")
 
 
+@dataclass
+class Material:
+    """What the Retrieval agent found."""
+
+    note: dict[str, Any] | None
+    research: list[dict[str, Any]]
+    sentences: list[str]
+
+    @classmethod
+    def of(cls, found: list[tuple[str, Any]], topic: str) -> "Material":
+        notes = [data for tool, data in found if tool == "coach_get_grammar_point"]
+        passages = [p for tool, data in found if tool == "coach_search_knowledge" for p in data]
+        return cls(
+            note=next((note for note in notes if note["key"] == topic), None),
+            research=[passage for passage in passages if passage["sources"]],
+            sentences=[
+                s["text"] for tool, data in found if tool == "coach_find_sentences" for s in data
+            ],
+        )
+
+
 async def retrieval(state: MakeState, runtime: Runtime[Work]) -> Changes:
     """Find the grammar note, research on why the method works, and real example sentences."""
     work, focus = runtime.context, state["plan"].focus
+    needs_note = work.exercise.teaches_grammar
     method = work.exercise.techniques[0].replace("-", " ")
     words = ", ".join(f"{word['word']} (ID {word['word_id']})" for word in state["words"][:4])
     request = (
         f"1. Search the research for evidence that this method works: {method}.\n"
         f"2. Find one example sentence for each of these words: {words}."
     )
-    if work.exercise.teaches_grammar:
+    if needs_note:
         request += f"\n3. Read the grammar note {focus!r} of the language {work.language!r}."
+
+    def is_enough(found: list[tuple[str, Any]]) -> bool:
+        material = Material.of(found, focus)
+        has_note = bool(material.note) or not needs_note
+        return has_note and bool(material.research and material.sentences)
 
     async with work.agent(AgentRole.RETRIEVAL) as agent:
         found = await agent.explore(
             "You collect material for a language exercise. Use the tools for everything on the "
             "list, then stop. Don't write the exercise.",
             request,
+            is_enough,
         )
-        notes = [data for tool, data in found if tool == "coach_get_grammar_point"]
-        passages = [p for tool, data in found if tool == "coach_search_knowledge" for p in data]
-        sentences = [
-            s["text"] for tool, data in found if tool == "coach_find_sentences" for s in data
-        ]
-
+        material = Material.of(found, focus)
         # The next agent can't work without these, so code fetches what the model missed.
-        note = next((note for note in notes if note["key"] == focus), None)
-        if work.exercise.teaches_grammar and note is None:
-            note = await agent.call("coach_get_grammar_point", language=work.language, key=focus)
-        research = [passage for passage in passages if passage["sources"]]
-        if not research:
-            research = await agent.call(
+        if needs_note and not material.note:
+            material.note = await agent.call(
+                "coach_get_grammar_point", language=work.language, key=focus
+            )
+        if not material.research:
+            material.research = await agent.call(
                 "coach_search_knowledge", query=method, collection=Collection.RESEARCH, limit=2
             )
+        research = material.research[:MOST_PASSAGES]
+        sentences = material.sentences[:MOST_SENTENCES]
         work.trace.add(
             agent.role,
             Action.DECISION,
@@ -172,12 +207,13 @@ async def retrieval(state: MakeState, runtime: Runtime[Work]) -> Changes:
             research_passages=len(research),
             example_sentences=len(sentences),
         )
-    return {"note": note, "research": research, "sentences": sentences}
+    return {"note": material.note, "research": research, "sentences": sentences}
 
 
 async def generation(state: MakeState, runtime: Runtime[Work]) -> Changes:
     """Write the exercise from the material found."""
     work, plan = runtime.context, state["plan"]
+    brief = work.exercise.brief.format(language=work.language_name)
     prompt = (
         f"Learner level: {state['level']}\n"
         f"Grammar note or theme: {to_json(state['note'] or plan.focus)}\n"
@@ -193,13 +229,12 @@ async def generation(state: MakeState, runtime: Runtime[Work]) -> Changes:
                 Draft,
                 f"You write {work.language_name} exercises for English speakers. Keep the language "
                 "at the learner's level. If you get a grammar note, take the rule only from it. "
-                f"Take the tip only from the research.\n{work.exercise.brief}",
+                f"Take the tip only from the research.\n{brief}",
                 prompt,
                 doing="Rewriting the exercise" if problems else "Writing the exercise",
             )
         except ModelError as error:
-            work.trace.add(agent.role, Action.BACKUP, "Couldn't write it", why=str(error))
-            return {"draft": None, "drafts": MAX_DRAFTS}
+            return {"draft": None, "drafts": MAX_DRAFTS, "problems": [str(error)]}
     return {"draft": draft, "drafts": state["drafts"] + 1}
 
 
@@ -207,16 +242,23 @@ async def check(state: MakeState, runtime: Runtime[Work]) -> Changes:
     """Let code check the draft before a learner sees it."""
     work, plan, draft = runtime.context, state["plan"], state["draft"]
     if draft is None:
-        return {"problems": ["There is no draft."]}
-    allowed = {
-        source["source_id"] for passage in state["research"] for source in passage["sources"]
-    }
+        return {}
+    pack = work.app.packs[work.language]
     with work.app.sessions() as session:
-        problems = checks.find_problems(session, work.language, work.exercise, draft, allowed)
+        tasks, problems = checks.check_draft(session, pack, work.exercise, draft)
     if problems:
         work.trace.add("code", Action.CHECK, "Rejected the exercise", problems="\n".join(problems))
+        logger.warning("Rejected an exercise: %s\n%s", problems, draft.model_dump_json(indent=1))
         return {"problems": problems}
-    work.trace.add("code", Action.CHECK, "The exercise passed every check")
+
+    left_out = len(draft.tasks) - len(tasks)
+    result = "The exercise passed every check"
+    if left_out:
+        result = f"The exercise, and left out {left_out} of {len(draft.tasks)} questions"
+    work.trace.add("code", Action.CHECK, result)
+    # A model can only cite what it was given. Without a real paper, its tip isn't shown.
+    given = {source["source_id"] for passage in state["research"] for source in passage["sources"]}
+    source_ids = [id for id in draft.source_ids if id in given]
     content = Content(
         intro=draft.intro,
         tasks=[
@@ -224,54 +266,30 @@ async def check(state: MakeState, runtime: Runtime[Work]) -> Changes:
                 prompt=work.exercise.task_label + LABEL.sub("", task.question),
                 answers=task.answers,
             )
-            for task in draft.tasks
+            for task in tasks
         ],
         focus=plan.focus,
         grammar_key=plan.focus if work.exercise.teaches_grammar else None,
         reason=plan.reason,
-        tip=draft.tip,
-        source_ids=draft.source_ids,
+        tip=draft.tip if source_ids else "",
+        source_ids=source_ids,
     )
     return {"problems": [], "content": content}
 
 
-async def make_backup(state: MakeState, runtime: Runtime[Work]) -> Changes:
-    """Use examples from the grammar note, or real sentences."""
-    work, plan, note = runtime.context, state["plan"], state["note"]
-    if note:
-        intro, tasks = ready_made.lesson_from_note(note["text"])
-    else:
-        intro = "Say in English what each sentence means."
-        with work.app.sessions() as session:
-            word_ids = [word["word_id"] for word in state["words"]]
-            tasks = ready_made.sentences_to_understand(session, word_ids)
-    work.trace.add("code", Action.BACKUP, f"Used {len(tasks)} ready-made examples instead")
-    content = Content(
-        intro=intro,
-        tasks=tasks,
-        focus=plan.focus,
-        grammar_key=plan.focus if note else None,
-        reason=plan.reason,
-    )
-    return {"content": content}
-
-
 def after_check(state: MakeState) -> str:
-    if not state["problems"]:
-        return END
-    return "generation" if state["drafts"] < MAX_DRAFTS else "make_backup"
+    return "generation" if state["problems"] and state["drafts"] < MAX_DRAFTS else END
 
 
 def build_graph():
     graph = StateGraph(MakeState, context_schema=Work)
-    for step in (learning, retrieval, generation, check, make_backup):
+    for step in (learning, retrieval, generation, check):
         graph.add_node(step.__name__, step)
     graph.add_edge(START, "learning")
     graph.add_edge("learning", "retrieval")
     graph.add_edge("retrieval", "generation")
     graph.add_edge("generation", "check")
-    graph.add_conditional_edges("check", after_check, [END, "generation", "make_backup"])
-    graph.add_edge("make_backup", END)
+    graph.add_conditional_edges("check", after_check, [END, "generation"])
     return graph.compile()
 
 
@@ -281,16 +299,26 @@ GRAPH = build_graph()
 async def make_exercise(
     app: AppContext, learner_id: int, language: str, exercise_key: str, words: int = 5
 ) -> Exercise:
-    """Make an exercise and save it. `words` is the length of a word review."""
+    """Make an exercise and save it, or say why that didn't work.
+
+    `words` is the length of a word review.
+    """
     exercise, trace = CATALOG[exercise_key], Trace()
     if exercise.brief:
         work = Work(app, trace, learner_id, language, exercise)
         start: Any = {"drafts": 0, "problems": []}
         state = await GRAPH.ainvoke(start, context=work)
+        if state["draft"] is None:
+            raise NotReadyError(state["problems"][0])
+        if state["problems"]:
+            raise NotReadyError(
+                f"The model wrote {MAX_DRAFTS} versions, but none was good enough. "
+                f"The last problem: {state['problems'][0]}"
+            )
         content = state["content"]
     else:
         with app.sessions() as session:
-            content = ready_made.word_review(session, learner_id, language, words)
+            content = word_review.make(session, learner_id, language, words)
         trace.add("code", Action.DECISION, f"Picked {len(content.tasks)} words to practise")
     with app.sessions.begin() as session:
         return practice.save_exercise(

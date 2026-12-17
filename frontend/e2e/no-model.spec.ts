@@ -24,16 +24,13 @@ test('a failed download says why, and can be tried again', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
-test('without a model there is still an exercise', async ({ page }) => {
+test('without a model only the word review works', async ({ page }) => {
   await page.goto('/#practise')
   await page.getByRole('button', { name: 'Start grammar practice' }).click()
-  await expect(page.getByText('it uses ready-made examples')).toBeVisible()
-  await page.getByLabel(/A cat is big/).fill('Kato estas granda')
-  await page.getByLabel(/Cats/).fill('La katoj')
-  await page.getByRole('button', { name: 'Check answers' }).click()
-  await expect(page.getByText('You got 1 of 2 right. 1 couldn’t be checked.')).toBeVisible()
-  await page.getByText('How this was made', { exact: true }).click()
-  await expect(page.getByText('used a backup').first()).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('The model is switched off for this test.')
+  await page.getByRole('button', { name: 'Choose another exercise' }).click()
+  await page.getByRole('button', { name: 'Start word review' }).click()
+  await expect(page.getByText('New word: kato = cat')).toBeVisible()
 })
 
 test('without a model a question is answered with the closest notes', async ({ page }) => {
@@ -46,7 +43,7 @@ test('without a model a question is answered with the closest notes', async ({ p
 
 test('a model that doesn’t work is explained, and changes nothing', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText('No AI model is set up yet')).toBeVisible()
+  await expect(page.getByText('Word review works without an AI model.')).toBeVisible()
   await page.getByRole('link', { name: 'Choose a model' }).click()
   await page.getByLabel('API key').fill('wrong')
   await page.getByRole('button', { name: 'Use this model' }).click()

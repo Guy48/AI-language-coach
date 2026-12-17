@@ -45,10 +45,20 @@ test('every exercise says why it works, and can be left again', async ({ page })
 
   await page.getByRole('button', { name: 'Start word review' }).click()
   await page.getByRole('textbox').first().fill('estas')
-  await page.getByRole('link', { name: 'Back to home' }).click()
-  await expect(page.getByRole('heading', { name: 'Saluton, Ana!' })).toBeVisible()
-  await page.goBack()
+  await page.getByRole('button', { name: 'Choose another exercise' }).click()
   await expect(page.getByRole('button', { name: 'Start word review' })).toBeVisible()
+})
+
+test('a failed exercise says why, and can be tried again', async ({ page }) => {
+  await page.goto('/#practise')
+  const busy = { status: 409, json: { detail: 'Google Gemini is too busy right now.' } }
+  await page.route('**/exercises', (route) => route.fulfill(busy), { times: 1 })
+  await page.getByRole('button', { name: 'Start grammar practice' }).click()
+  await expect(page.getByRole('alert')).toContainText('couldn’t be made')
+  await expect(page.getByRole('alert')).toContainText('Google Gemini is too busy right now.')
+  await shot(page, '17-failed')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByLabel(/A cat is big/)).toBeVisible()
 })
 
 test('a grammar practice is corrected, explained and shows how it was made', async ({ page }) => {
@@ -79,7 +89,11 @@ test('a grammar practice is corrected, explained and shows how it was made', asy
   await expect(page.getByRole('heading', { name: 'Retrieval agent' })).toBeVisible()
   await shot(page, '6-how-it-was-made')
 
+  // The next one is of the same type, without choosing again.
   await page.getByRole('button', { name: 'Next exercise' }).click()
+  await expect(page.getByRole('progressbar')).toBeVisible()
+  await expect(page.getByLabel(/A cat is big/)).toHaveValue('')
+  await page.getByRole('button', { name: 'Choose another exercise' }).click()
   await page.getByRole('button', { name: 'Start read and understand' }).click()
   await expect(page.getByText('What size is the cat?')).toBeVisible()
 })
@@ -152,7 +166,7 @@ test('a word review is graded, and says when another form is needed', async ({ p
   await expect(page.locator('form').getByText('needs another form of it')).toHaveCount(1)
   await expect(page.locator('ruby rt')).toHaveText(['Kato', 'granda'])
 
-  await page.getByRole('link', { name: 'Back to home' }).last().click()
+  await tab(page, 'Home').click()
   await expect(page.getByText('Words learning').locator('..')).toContainText('3')
 })
 
@@ -170,7 +184,7 @@ test('a question is answered from the notes', async ({ page }) => {
 
 test('the model can be changed while the app is running', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText('No AI model is set up yet')).toHaveCount(0)
+  await expect(page.getByText('Word review works without an AI model')).toHaveCount(0)
   await tab(page, 'Settings').click()
   await expect(page.getByText('In use: first-model from Google Gemini')).toBeVisible()
   await shot(page, '12-model')

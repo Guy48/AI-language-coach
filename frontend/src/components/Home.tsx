@@ -27,7 +27,7 @@ export function Home({ learner, language }: { learner: Learner; language: Langua
 
       {model.data?.is_ready === false && (
         <p className="panel">
-          No AI model is set up yet, so exercises use ready-made examples.{' '}
+          Word review works without an AI model. The other exercises need one.{' '}
           <a href="#settings" className="link font-semibold">
             Choose a model
           </a>

@@ -13,7 +13,7 @@ NOWHERE = Path("no-such-folder/.env")
 
 
 class FakeModels(Models):
-    """Gives prepared replies in order. Without any left, every request fails."""
+    """Gives prepared replies in order. An error fails the request, and so does having none left."""
 
     def __init__(self, *replies: Any, settings: Settings | None = None):
         super().__init__(settings or Settings(env_file=NOWHERE))
@@ -30,7 +30,10 @@ class FakeModels(Models):
         self.prompts.append("\n".join(str(message.content) for message in messages))
         if not self.replies:
             raise ModelError("There is no model.")
-        return self.replies.pop(0)
+        reply = self.replies.pop(0)
+        if isinstance(reply, ModelError):
+            raise reply
+        return reply
 
 
 def use_tools(*calls: tuple[str, dict[str, Any]]) -> AIMessage:
@@ -39,3 +42,22 @@ def use_tools(*calls: tuple[str, dict[str, Any]]) -> AIMessage:
         {"name": name, "args": args, "id": str(number)} for number, (name, args) in enumerate(calls)
     ]
     return AIMessage("", tool_calls=tool_calls)
+
+
+# What the agents would say to make a grammar exercise.
+PLAN = {"focus": "plural", "reason": "Plurals come up everywhere."}
+LOOKUPS = use_tools(
+    ("coach_get_grammar_point", {"language": "eo", "key": "plural"}),
+    ("coach_search_knowledge", {"query": "explicit instruction", "collection": "techniques"}),
+    ("coach_find_sentences", {"word_id": 2}),
+)
+DRAFT: dict[str, Any] = {
+    "intro": "Add -j to a noun to talk about more than one.",
+    "tasks": [
+        {"question": "A cat is big.", "answers": ["Kato estas granda."]},
+        {"question": "A house is big.", "answers": ["Domo estas granda."]},
+        {"question": "The cats are big.", "answers": ["Katoj estas granda."]},
+    ],
+    "tip": "Clear rules help you use a pattern correctly.",
+    "source_ids": ["li-sun-2024"],
+}

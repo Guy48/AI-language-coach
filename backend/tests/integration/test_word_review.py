@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from coach.db.models import Lexeme, Sentence, SentenceWord, WordForm
 from coach.exercises.content import Task
 from coach.exercises.grading import grade
-from coach.exercises.ready_made import other_forms, word_review
+from coach.exercises.word_review import make, other_forms
 from coach.services import knowledge, vocabulary
 from coach.services.errors import NotReadyError
 
@@ -30,7 +30,7 @@ def add_sentence(session: Session, word: str, text: str) -> int:
 
 
 def test_each_word_is_left_out_of_a_real_sentence(session: Session):
-    tasks = word_review(session, ANA, "eo", words=5).tasks
+    tasks = make(session, ANA, "eo", words=5).tasks
     assert [(task.prompt, task.answers) for task in tasks] == [
         ("Kato ____ granda.", ["estas"]),
         ("____ estas granda.", ["Kato"]),
@@ -42,7 +42,7 @@ def test_each_word_is_left_out_of_a_real_sentence(session: Session):
 def test_a_word_comes_back_in_another_sentence(session: Session):
     kato = add_sentence(session, "kato", "Mi havas katoj.")
     vocabulary.review_word(session, ANA, kato, Rating.Again, LONG_AGO)
-    [due, *_] = word_review(session, ANA, "eo", words=5).tasks
+    [due, *_] = make(session, ANA, "eo", words=5).tasks
     assert (due.prompt, due.answers) == ("Mi havas ____.", ["katoj"])
     assert due.hint == "Translated.\nMeaning: cat", "the word itself could be the answer"
 
@@ -50,11 +50,9 @@ def test_a_word_comes_back_in_another_sentence(session: Session):
 @pytest.mark.parametrize("text", ["Domo estas domo.", "Jen 2domo.", "Jen sinjoro Domo."])
 def test_a_sentence_needs_the_word_itself_exactly_once(session: Session, text: str):
     domo = add_sentence(session, "domo", text)
-    assert domo not in [task.word_id for task in word_review(session, ANA, "eo", words=5).tasks]
+    assert domo not in [task.word_id for task in make(session, ANA, "eo", words=5).tasks]
     add_sentence(session, "domo", "Mi havas domon kaj domo.")
-    [task] = [
-        task for task in word_review(session, ANA, "eo", words=5).tasks if task.word_id == domo
-    ]
+    [task] = [task for task in make(session, ANA, "eo", words=5).tasks if task.word_id == domo]
     assert task.prompt == "Mi havas domon kaj ____."
 
 
@@ -73,15 +71,15 @@ def test_words_without_a_sentence_dont_block_the_ones_after_them(session: Sessio
     for rank, lemma in enumerate(("hundo", "birdo"), start=50):
         add_word(lemma, rank)
         add_sentence(session, lemma, f"Jen {lemma}.")
-    answers = [task.answers for task in word_review(session, ANA, "eo", words=5).tasks]
+    answers = [task.answers for task in make(session, ANA, "eo", words=5).tasks]
     assert answers == [["estas"], ["Kato"], ["granda"], ["hundo"], ["birdo"]]
-    assert len(word_review(session, ANA, "eo", words=4).tasks) == 4
+    assert len(make(session, ANA, "eo", words=4).tasks) == 4
 
 
 def test_without_sentences_there_is_nothing_to_review(session: Session):
     session.execute(delete(SentenceWord))
     with pytest.raises(NotReadyError, match="no words to review yet"):
-        word_review(session, ANA, "eo", words=5)
+        make(session, ANA, "eo", words=5)
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-"""The REST API that the web page uses, without a model."""
+"""The REST API that the web page uses, with a fake model."""
 
 import shutil
 from collections.abc import Iterator
@@ -10,15 +10,15 @@ from fastapi.testclient import TestClient
 
 from coach.api.app import create_app
 from coach.config import Settings
-from coach.exercises import ready_made
+from coach.exercises import word_review
 from tests.fakes.language import FakeEmbedder
-from tests.fakes.models import FakeModels
+from tests.fakes.models import DRAFT, LOOKUPS, PLAN, FakeModels
 from tests.waiting import wait_for
 
 
 @pytest.fixture
-def client(settings: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(settings, FakeEmbedder(), FakeModels())) as client:
+def client(settings: Settings, models: FakeModels) -> Iterator[TestClient]:
+    with TestClient(create_app(settings, FakeEmbedder(), models)) as client:
         yield client
 
 
@@ -35,7 +35,7 @@ def installed(client: TestClient) -> Any:
     return wait_for(lambda: client.get("/api/languages").json(), lambda data: data[0]["installed"])
 
 
-def test_from_the_first_visit_to_a_graded_exercise(client: TestClient):
+def test_from_the_first_visit_to_a_graded_exercise(client: TestClient, models: FakeModels):
     assert client.get("/api/learners").json() == []
     new = {"name": "Ana", "languages": ["eo"], "level": "A1"}
     assert client.post("/api/learners", json=new).json()["id"] == 1
@@ -49,6 +49,9 @@ def test_from_the_first_visit_to_a_graded_exercise(client: TestClient):
     assert again.status_code == 409, "it must not be added twice"
 
     wanted = {"language": "eo", "type": "grammar_practice"}
+    failed = client.post("/api/learners/1/exercises", json=wanted)
+    assert (failed.status_code, failed.json()["detail"]) == (409, "There is no model.")
+    models.replies = [PLAN, LOOKUPS, DRAFT]
     exercise = client.post("/api/learners/1/exercises", json=wanted).json()
     assert exercise["tasks"][0].keys() == {"prompt", "hint"}, "the answers stay on the server"
     assert exercise["steps"][0]["agent"] == "learning"
@@ -75,13 +78,13 @@ def test_the_name_can_be_changed(ready: TestClient):
 
 def test_the_length_of_a_word_review(ready: TestClient, monkeypatch: pytest.MonkeyPatch):
     asked = []
-    original = ready_made.word_review
+    original = word_review.make
 
     def spy(session, learner_id, language, words):
         asked.append(words)
         return original(session, learner_id, language, words)
 
-    monkeypatch.setattr(ready_made, "word_review", spy)
+    monkeypatch.setattr(word_review, "make", spy)
     wanted = {"language": "eo", "type": "word_review"}
     ready.post("/api/learners/1/exercises", json=wanted)
     ready.post("/api/learners/1/exercises", json=wanted | {"words": 15})

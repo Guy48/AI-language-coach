@@ -6,7 +6,7 @@ research behind them. It runs on your own computer, with the language model you 
 The project is about three things:
 
 - **[Multi-agent workflow](backend/src/coach/agents):** a LangGraph graph where models write and
-  code checks. A bad draft is sent back once with reasons, then replaced by a backup.
+  code checks. Bad questions are left out, and a bad draft is sent back with the reasons.
 - **[Model Context Protocol](backend/src/coach/mcp_server):** agents can only reach data through an
   MCP server, and each one gets only the tools it needs. Claude Desktop can use the same server.
 - **[Retrieval-augmented generation](backend/src/coach/rag):** hybrid search over grammar notes and
@@ -23,8 +23,8 @@ flowchart LR
     retrieval --> generation[Generation agent<br/>writes the exercise]
     generation --> check{Code checks<br/>the draft}
     check -- good --> exercise([Exercise])
-    check -- "bad, first time" --> generation
-    check -- "bad again" --> backup[Ready-made<br/>examples] --> exercise
+    check -- "bad, up to 2 times" --> generation
+    check -- "bad again" --> failure([Says why it failed])
     exercise --> rules{Code grades<br/>what it can}
     rules -- unclear answers --> evaluation[Evaluation agent<br/>grades the rest]
     rules -- all clear --> save[(Saved)]
@@ -35,8 +35,10 @@ flowchart LR
 - **Code decides what it can.** It schedules word reviews, checks drafts and grades exact answers.
   Models only do what takes language skill.
 - **Only the Retrieval agent chooses its own tools.** For the others, code calls the tools and the
-  model makes one decision. That makes the workflow predictable, and workable with small models.
-- **There is always an exercise.** If a model fails, or its draft is rejected twice, code takes over.
+  model makes one decision. That makes the workflow predictable.
+- **Nothing unchecked reaches the learner.** Code can't judge grammar, but it catches text in the
+  wrong language, words that are too hard, and questions that give away the answer. If three drafts
+  fail, the app says why instead of showing a bad exercise.
 - **Papers are cited by ID,** so a model can't make up a link.
 
 **Ask** is the shortest path through the same parts, in [ask.py](backend/src/coach/agents/ask.py):
@@ -99,8 +101,8 @@ npm run dev               # open http://localhost:5173
 
 Then open **Settings** to choose the AI model: Gemini, OpenAI, Claude, or a local one through
 [Ollama](https://ollama.com). You can switch at any time, without a restart. The app tries the model
-first, and saves it with its key in `backend/.env` on your computer. Until you choose one, exercises
-use ready-made examples.
+first, and saves it with its key in `backend/.env` on your computer. Until you choose one, only word
+reviews work.
 
 You can learn Spanish, German or French. When you pick one, the app lists what it needs to download
 and asks first. It never downloads anything for a language you didn't pick.
@@ -130,8 +132,9 @@ Edge, and at least 95% of the backend's code has to be covered. GitHub Actions r
 - The grammar notes haven't been reviewed by a fluent speaker yet. Spanish has 40, from A1 to B2.
   German and French have 15 each, for A1 and A2.
 - It has no login, so it only listens on your own computer.
-- Only Gemini has been used for full exercises. A small Ollama model was tested with one short
-  request, and OpenAI and Claude only with a wrong key.
+- Gemini 3.5 Flash-Lite is the model it was built with. A small local one, `qwen3.5:2b`, took 64 to
+  122 seconds for an exercise on a laptop, and wrote German with mistakes. OpenAI and Claude were
+  only tested with a wrong key.
 
 ## Licence
 

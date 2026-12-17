@@ -7,18 +7,11 @@ from coach.evaluation import grading, retrieval
 from coach.exercises import grading as rules
 from coach.exercises.catalog import CATALOG
 from coach.exercises.content import Task
-from coach.exercises.ready_made import lesson_from_note
 from coach.languages.pack import LanguagePack, load_packs
 from coach.rag.techniques import load_research
 
 REAL = Settings()
 PACKS = load_packs(REAL.languages_dir)
-
-
-@pytest.mark.parametrize("pack", PACKS.values(), ids=PACKS)
-def test_every_note_has_enough_examples_to_practise_with(pack: LanguagePack):
-    for note in pack.grammar:
-        assert len(lesson_from_note(note.text)[1]) >= 3, f"{note.key} needs more examples"
 
 
 @pytest.mark.parametrize("pack", PACKS.values(), ids=PACKS)
