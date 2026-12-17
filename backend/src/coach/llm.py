@@ -184,7 +184,8 @@ def has_key(provider: str) -> bool:
 async def installed_models() -> list[str]:
     """The local models on this computer, or none when Ollama isn't running."""
     try:
-        found = await ollama.AsyncClient(timeout=2).list()
+        # It can be slow when it hasn't been used for a while.
+        found = await ollama.AsyncClient(timeout=15).list()
     except Exception:
         return []
     return [item.model for item in found.models if item.model]
