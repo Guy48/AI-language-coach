@@ -98,7 +98,8 @@ app still uses hybrid search.
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and Node.js.
+You need [uv](https://docs.astral.sh/uv/) and Node.js, on Windows, Linux, or a Mac with an Apple chip
+and macOS 14 or newer. uv downloads the right Python if you don't have it.
 
 ```powershell
 # Terminal 1
@@ -136,14 +137,17 @@ model that gives prepared replies.
 
 How good the models' answers are is measured separately, in [evals/](evals/README.md).
 
-`./check.ps1` runs all of them, along with linting and type checks. The browser tests use Microsoft
-Edge, and at least 95% of the backend's code has to be covered. GitHub Actions runs the same script on every push.
+`./check.ps1` runs all of them, along with linting and type checks. It needs PowerShell 7 on Linux and
+Mac. The browser tests use Microsoft Edge, or Chrome if you set `PW_CHANNEL=chrome`, and at least 95%
+of the backend's code has to be covered. GitHub Actions runs the same script on Linux and macOS for
+every push.
 
 ## Limits
 
 - The grammar notes haven't been reviewed by a fluent speaker yet. Spanish has 40, from A1 to B2.
   German and French have 15 each, for A1 and A2.
 - It has no login, so it only listens on your own computer.
+- It hasn't been run on a Mac yet.
 - Gemini 3.5 Flash-Lite is the model it was built with. A small local one, `qwen3.5:2b`, took one
   to two minutes for an exercise on a laptop, and wrote German with mistakes. OpenAI and Claude were
   only tested with a wrong key.

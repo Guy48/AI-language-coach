@@ -35,6 +35,10 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/coach"]
 
+[tool.uv]
+# Some Pythons, mostly on Macs, can't load sqlite-vec into SQLite. The ones from uv can.
+python-preference = "only-managed"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
