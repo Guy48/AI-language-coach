@@ -13,6 +13,10 @@ The project is about three things:
   research papers, tested on questions with known answers. Exercises are written from what it
   finds, and you can ask it questions yourself.
 
+Short on time? Read the graph in [make.py](backend/src/coach/agents/make.py), the tools in
+[server.py](backend/src/coach/mcp_server/server.py) and the search in
+[search.py](backend/src/coach/rag/search.py).
+
 ![The home screen, with a greeting in the language being learned and the learner's progress](docs/home.png)
 
 ## How the agents work
@@ -47,9 +51,10 @@ flowchart LR
 search the notes through MCP, let a model answer from them, and show which ones it used. If it
 used none, the app says that its notes don't cover the question.
 
-Every exercise shows how it was made:
+A grammar exercise after grading, and how it was made. Code rejected the first draft here, because two
+answers were already in the note:
 
-<img src="docs/how-it-was-made.png" width="480" alt="The tools each agent used, and what it decided">
+<img src="docs/exercise.png" width="400" align="top" alt="A grammar note, four translations, and a correction with its explanation"> <img src="docs/how-it-was-made.png" width="400" align="top" alt="The tools each agent used, what it decided, and why the first draft was rejected">
 
 ## The MCP server
 
@@ -61,12 +66,15 @@ Every exercise shows how it was made:
 | `coach_list_grammar` | ✓ | | | ✓ |
 | `coach_search_knowledge` | | ✓ | | ✓ |
 | `coach_find_sentences` | | ✓ | | ✓ |
-| `coach_get_grammar_point` | | ✓ | ✓ | ✓ |
+| `coach_get_grammar_point` | | ✓ | | ✓ |
 | `coach_search_vocabulary` | | | | ✓ |
 | `coach_record_result` | | | ✓ | |
 
 Each server belongs to one learner. No tool takes a learner ID, so a model can't ask for someone
 else's data. The Generation agent has no tools at all, and outside apps can only read.
+
+Outside apps also get every grammar note as an MCP resource, and a prompt that starts a short practice
+session.
 
 To use it in Claude Desktop, add this to `claude_desktop_config.json` with your own path:
 
@@ -82,9 +90,11 @@ To use it in Claude Desktop, add this to `claude_desktop_config.json` with your 
 | Test, with Gemini 3.5 Flash-Lite | Result |
 |---|---|
 | The right document is in the top 5, on 29 questions about learning Spanish never used for tuning | 83% hybrid, 79% keyword, 72% vector |
-| Evaluation agent, on translations labelled right or wrong | Spanish 24 of 24, German 11 of 12, French 12 of 12 |
+| Evaluation agent, on translations labelled right or wrong | Spanish 24 of 24, German 12 of 12, French 12 of 12 |
 
-These sets are small: one search question is worth 3 points. Search was only measured in Spanish. See [evals/](evals/README.md).
+These sets are small: one search question is worth 3 points. Search was only measured in Spanish, and
+keyword search can beat hybrid by one question. [evals/](evals/README.md) explains when, and why the
+app still uses hybrid search.
 
 ## Run it
 
@@ -134,8 +144,8 @@ Edge, and at least 95% of the backend's code has to be covered. GitHub Actions r
 - The grammar notes haven't been reviewed by a fluent speaker yet. Spanish has 40, from A1 to B2.
   German and French have 15 each, for A1 and A2.
 - It has no login, so it only listens on your own computer.
-- Gemini 3.5 Flash-Lite is the model it was built with. A small local one, `qwen3.5:2b`, took 64 to
-  122 seconds for an exercise on a laptop, and wrote German with mistakes. OpenAI and Claude were
+- Gemini 3.5 Flash-Lite is the model it was built with. A small local one, `qwen3.5:2b`, took one
+  to two minutes for an exercise on a laptop, and wrote German with mistakes. OpenAI and Claude were
   only tested with a wrong key.
 
 ## Licence
