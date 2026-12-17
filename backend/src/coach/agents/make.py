@@ -21,7 +21,8 @@ from coach.db.models import Exercise
 from coach.exercises import checks, ready_made
 from coach.exercises.catalog import CATALOG, ExerciseType
 from coach.exercises.content import Content, Draft, Task
-from coach.llm import AgentRole, ModelError
+from coach.llm import ModelError
+from coach.mcp_server.server import AgentRole
 from coach.rag.index import Collection
 from coach.services import practice
 

@@ -32,6 +32,7 @@ def make_settings(folder: Path, server: FakeServer) -> Settings:
         data_dir=folder / "data",
         languages_dir=folder / "languages",
         crossref_url=f"{server.url}/crossref/",
+        env_file=folder / ".env",
     )
 
 

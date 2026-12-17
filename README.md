@@ -89,7 +89,6 @@ You need [uv](https://docs.astral.sh/uv/) and Node.js.
 ```powershell
 # Terminal 1
 cd backend
-copy .env.example .env    # then add your API key
 uv run coach serve
 
 # Terminal 2
@@ -97,6 +96,11 @@ cd frontend
 npm install
 npm run dev               # open http://localhost:5173
 ```
+
+Then open **Settings** to choose the AI model: Gemini, OpenAI, Claude, or a local one through
+[Ollama](https://ollama.com). You can switch at any time, without a restart. The app tries the model
+first, and saves it with its key in `backend/.env` on your computer. Until you choose one, exercises
+use ready-made examples.
 
 You can learn Spanish, German or French. When you pick one, the app lists what it needs to download
 and asks first. It never downloads anything for a language you didn't pick.
@@ -123,7 +127,8 @@ Edge, and at least 95% of the backend's code has to be covered. GitHub Actions r
 - The grammar notes haven't been reviewed by a fluent speaker yet. Spanish has 40, from A1 to B2.
   German and French have 15 each, for A1 and A2.
 - It has no login, so it only listens on your own computer.
-- Only Gemini has been tested for real. LangChain also supports Anthropic, OpenAI and Ollama.
+- Only Gemini has been used for full exercises. A small Ollama model was tested with one short
+  request, and OpenAI and Claude only with a wrong key.
 
 ## Licence
 

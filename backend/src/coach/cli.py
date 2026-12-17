@@ -67,7 +67,7 @@ def eval_grading(language: str = "es") -> None:
         open_context(settings.model_copy(update={"data_dir": Path(folder)})) as context,
     ):
         graded = asyncio.run(grading.evaluate(context, cases, language))
-    report = grading.to_markdown(graded, settings.agent_models.get("evaluation", settings.model))
+    report = grading.to_markdown(graded, settings.model)
     _save(settings.evals_dir / "reports" / f"grading-{language}.md", report)
 
 

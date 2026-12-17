@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from coach.api import exercises, knowledge, languages, learners
+from coach.api import exercises, knowledge, languages, learners, model
 from coach.config import Settings
 from coach.context import open_context
 from coach.llm import Models
@@ -28,7 +28,7 @@ def create_app(
             yield
 
     app = FastAPI(title="Language Coach", lifespan=lifespan)
-    for part in (learners, languages, knowledge, exercises):
+    for part in (learners, languages, knowledge, exercises, model):
         app.include_router(part.router, prefix="/api")
 
     @app.exception_handler(NotFoundError)

@@ -93,6 +93,8 @@ test('the home screen shows the progress, and the level can be changed', async (
   await shot(page, '8-home-dark')
   await page.setViewportSize({ width: 390, height: 844 })
   await shot(page, '9-home-phone')
+  const width = await page.evaluate(() => document.documentElement.scrollWidth)
+  expect(width, 'nothing sticks out on a phone').toBe(390)
 
   await page.getByLabel('Your level').selectOption('B1')
   await page.waitForResponse((response) => response.url().endsWith('/api/learners'))
@@ -134,6 +136,33 @@ test('a question is answered from the notes', async ({ page }) => {
   await page.getByText('Plural nouns').click()
   await expect(page.getByText('Add -j to make a noun plural.')).toBeVisible()
   await shot(page, '11-answer')
+})
+
+test('the model can be changed while the app is running', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('No AI model is set up yet')).toHaveCount(0)
+  await tab(page, 'Settings').click()
+  await expect(page.getByText('In use: first-model from Google Gemini')).toBeVisible()
+  await shot(page, '12-model')
+
+  await page.getByLabel('Provider').selectOption('OpenAI')
+  const use = page.getByRole('button', { name: 'Use this model' })
+  await expect(use).toBeDisabled()
+  await page.getByLabel('API key').fill('sk-test')
+  await page.getByLabel('Model', { exact: true }).fill('another-model')
+  await use.click()
+  await expect(page.getByText('It works.')).toBeVisible()
+  await expect(page.getByText('In use: another-model from OpenAI')).toBeVisible()
+  await expect(page.getByLabel('API key')).toHaveValue('')
+  await shot(page, '13-model-changed')
+
+  await page.reload()
+  await expect(page.getByText('In use: another-model from OpenAI')).toBeVisible()
+  await expect(page.getByText('A key is saved.')).toBeVisible()
+  await page.getByLabel('Provider').selectOption('Ollama, on this computer')
+  await expect(page.getByLabel('API key')).toHaveCount(0)
+  await expect(page.getByText('No models found.')).toBeVisible()
+  await shot(page, '14-model-local')
 })
 
 test('a server that isn’t running is reported at the start', async ({ page }) => {

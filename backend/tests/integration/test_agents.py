@@ -12,8 +12,8 @@ from coach.agents.trace import Step
 from coach.context import AppContext
 from coach.db.models import WordForm
 from coach.exercises.content import Content
-from coach.llm import AgentRole, ModelError
-from coach.mcp_server.server import AGENT_TOOLS
+from coach.llm import ModelError
+from coach.mcp_server.server import AGENT_TOOLS, AgentRole
 from coach.services import knowledge, practice, vocabulary
 from coach.services.errors import NotReadyError
 from tests.fakes.models import FakeModels, use_tools

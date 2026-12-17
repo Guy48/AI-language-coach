@@ -15,7 +15,8 @@ from coach.context import AppContext
 from coach.exercises import grading, ready_made
 from coach.exercises.catalog import CATALOG
 from coach.exercises.content import Content, Verdict
-from coach.llm import AgentRole, ModelError
+from coach.llm import ModelError
+from coach.mcp_server.server import AgentRole
 from coach.services import practice
 from coach.services.errors import NotReadyError
 

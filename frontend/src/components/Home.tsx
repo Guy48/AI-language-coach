@@ -1,4 +1,4 @@
-import { useProgress, type Language, type Learner, type Progress } from '../api/queries'
+import { useModel, useProgress, type Language, type Learner, type Progress } from '../api/queries'
 import { InstallLanguage } from './InstallLanguage'
 import { LanguageSettings } from './LanguageSettings'
 
@@ -15,6 +15,7 @@ export function Home({
   onLanguage: (code: string) => void
 }) {
   const progress = useProgress(learner.id, language.code)
+  const model = useModel()
 
   return (
     <div className="space-y-10">
@@ -35,6 +36,14 @@ export function Home({
         )}
       </section>
 
+      {model.data?.is_ready === false && (
+        <p className="panel">
+          No AI model is set up yet, so exercises use ready-made examples.{' '}
+          <a href="#settings" className="link font-semibold">
+            Choose a model
+          </a>
+        </p>
+      )}
       {!language.installed && <InstallLanguage language={language} />}
       {progress.isError && <p role="alert">{progress.error.message}</p>}
       {progress.data && progress.data.exercises > 0 && <Statistics progress={progress.data} />}

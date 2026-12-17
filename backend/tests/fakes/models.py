@@ -1,23 +1,29 @@
 """A stand-in for the language models."""
 
+from pathlib import Path
 from typing import Any
 
 from langchain.messages import AIMessage
 
+from coach.config import Settings
 from coach.llm import ModelError, Models
+
+# Saving a model here fails, so a test can never change the real .env.
+NOWHERE = Path("no-such-folder/.env")
 
 
 class FakeModels(Models):
     """Gives prepared replies in order. Without any left, every request fails."""
 
-    def __init__(self, *replies: Any):
+    def __init__(self, *replies: Any, settings: Settings | None = None):
+        super().__init__(settings or Settings(env_file=NOWHERE))
         self.replies = list(replies)
         self.prompts: list[str] = []
 
-    async def chat(self, role, messages, tools) -> AIMessage:
+    async def chat(self, messages, tools) -> AIMessage:
         return self._next(messages)
 
-    async def write(self, role, output_type, messages) -> Any:
+    async def write(self, output_type, messages) -> Any:
         return output_type.model_validate(self._next(messages)), AIMessage("")
 
     def _next(self, messages: list) -> Any:

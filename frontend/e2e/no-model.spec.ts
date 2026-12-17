@@ -43,3 +43,13 @@ test('without a model a question is answered with the closest notes', async ({ p
   await expect(page.getByText('These notes are the closest:')).toBeVisible()
   await expect(page.getByText('Plural nouns')).toBeVisible()
 })
+
+test('a model that doesn’t work is explained, and changes nothing', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('No AI model is set up yet')).toBeVisible()
+  await page.getByRole('link', { name: 'Choose a model' }).click()
+  await page.getByLabel('API key').fill('wrong')
+  await page.getByRole('button', { name: 'Use this model' }).click()
+  await expect(page.getByRole('alert')).toContainText('The model is switched off for this test.')
+  await expect(page.getByText('Not ready, the key is missing')).toBeVisible()
+})

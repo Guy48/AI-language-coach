@@ -7,6 +7,7 @@ can't ask for someone else's data.
 import functools
 from collections.abc import Callable
 from collections.abc import Collection as AnyCollection
+from enum import StrEnum
 from typing import Annotated, Any
 
 from fsrs import Rating
@@ -16,7 +17,6 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from coach.context import AppContext
-from coach.llm import AgentRole
 from coach.mcp_server.schemas import (
     Citation,
     CollectionName,
@@ -38,6 +38,14 @@ from coach.rag.index import Collection
 from coach.rag.search import search
 from coach.services import knowledge, learners, practice, vocabulary
 from coach.services.errors import NotFoundError, NotReadyError
+
+
+class AgentRole(StrEnum):
+    LEARNING = "learning"
+    RETRIEVAL = "retrieval"
+    GENERATION = "generation"
+    EVALUATION = "evaluation"
+
 
 # What each agent may use. A tool that isn't listed doesn't exist on that agent's server.
 AGENT_TOOLS = {

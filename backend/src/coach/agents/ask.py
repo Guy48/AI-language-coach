@@ -8,7 +8,8 @@ from coach.agents.agent import open_agent
 from coach.agents.make import to_json
 from coach.agents.trace import Trace
 from coach.context import AppContext
-from coach.llm import AgentRole, ModelError
+from coach.llm import ModelError
+from coach.mcp_server.server import AgentRole
 
 NOT_COVERED = "The notes don't cover that yet. Try asking in another way."
 

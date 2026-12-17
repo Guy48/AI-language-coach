@@ -12,8 +12,8 @@ from pydantic import BaseModel
 
 from coach.agents.trace import Action, Trace
 from coach.context import AppContext
-from coach.llm import AgentRole, ModelError, Models
-from coach.mcp_server.server import AGENT_TOOLS, create_server
+from coach.llm import ModelError, Models
+from coach.mcp_server.server import AGENT_TOOLS, AgentRole, create_server
 
 # Stops a confused model from using tools forever.
 MAX_ROUNDS = 3
@@ -48,7 +48,7 @@ class Agent:
         for _ in range(MAX_ROUNDS):
             with self._trace.timed(self.role, Action.MODEL, "Choosing what to look up") as step:
                 try:
-                    reply = await self._models.chat(self.role, messages, tools)
+                    reply = await self._models.chat(messages, tools)
                 except ModelError as error:
                     step.detail["error"] = str(error)
                     break
@@ -70,7 +70,7 @@ class Agent:
         """Get a structured answer from the model."""
         with self._trace.timed(self.role, Action.MODEL, doing) as step:
             value, reply = await self._models.write(
-                self.role, output_type, [SystemMessage(system), HumanMessage(prompt)]
+                output_type, [SystemMessage(system), HumanMessage(prompt)]
             )
             step.detail = _usage(reply)
         return value

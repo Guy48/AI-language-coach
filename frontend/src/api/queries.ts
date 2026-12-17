@@ -13,6 +13,7 @@ export type Exercise = Schemas['ExerciseOut']
 export type Step = Schemas['Step']
 export type Verdict = Schemas['Verdict']
 export type Progress = Schemas['ProgressOut']
+export type ModelSettings = Schemas['ModelOut']
 
 const api = createClient<paths>()
 
@@ -104,6 +105,19 @@ export function useAsk(learnerId: number, language: string) {
           body: { language, question },
         }),
       ),
+  })
+}
+
+export function useModel() {
+  return useQuery({ queryKey: ['model'], queryFn: () => unwrap(api.GET('/api/model')) })
+}
+
+/** The server tries the model first, and only switches if it works. */
+export function useChooseModel() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Schemas['ModelIn']) => unwrap(api.PUT('/api/model', { body })),
+    onSuccess: (data) => queryClient.setQueryData(['model'], data),
   })
 }
 

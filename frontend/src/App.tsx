@@ -4,10 +4,11 @@ import { useLanguages, useLearners } from './api/queries'
 import { Ask } from './components/Ask'
 import { Home } from './components/Home'
 import { InstallLanguage } from './components/InstallLanguage'
+import { ModelSettings } from './components/ModelSettings'
 import { Practice } from './components/Practice'
 import { Welcome } from './components/Welcome'
 
-const TABS = { home: 'Home', practise: 'Practise', ask: 'Ask' }
+const TABS = { home: 'Home', practise: 'Practise', ask: 'Ask', settings: 'Settings' }
 
 /** The tab is part of the address, so the browser's back button works too. */
 function useTab() {
@@ -47,7 +48,7 @@ export default function App() {
                 key={key}
                 href={`#${key}`}
                 aria-current={key === tab ? 'page' : undefined}
-                className={`rounded-full px-5 py-2 font-semibold ${
+                className={`rounded-full px-3.5 py-2 font-semibold sm:px-5 ${
                   key === tab ? 'bg-brand text-on-brand' : 'text-soft hover:text-ink'
                 }`}
               >
@@ -74,6 +75,8 @@ export default function App() {
             languages={languages.data}
             onLanguage={choose}
           />
+        ) : tab === 'settings' ? (
+          <ModelSettings />
         ) : !language.installed ? (
           <InstallLanguage language={language} />
         ) : tab === 'practise' ? (
