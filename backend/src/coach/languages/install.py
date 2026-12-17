@@ -116,7 +116,11 @@ class Installer:
             self.index_grammar(pack)
             self._report(pack, "Choosing words and example sentences")
             words = build_vocabulary(
-                files["dictionary"], read_frequencies(files["frequency"]), pack.vocabulary_size
+                files["dictionary"],
+                read_frequencies(files["frequency"]),
+                pack.vocabulary_size,
+                pack.meanings,
+                pack.leave_out,
             )
             sentences = choose_sentences(
                 files["sentences"], files["translation_links"], files["translations"], words

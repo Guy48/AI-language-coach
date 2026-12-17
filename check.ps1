@@ -14,7 +14,7 @@ function Invoke-Check([string]$Folder, [string]$Command) {
 Invoke-Check backend 'uv run ruff format --check .'
 Invoke-Check backend 'uv run ruff check .'
 Invoke-Check backend 'uv run pyright'
-Invoke-Check backend 'uv run pytest'
+Invoke-Check backend 'uv run pytest --cov'
 Invoke-Check frontend 'npm run lint'
 Invoke-Check frontend 'npm run typecheck'
 Invoke-Check frontend 'npm run e2e'  # builds first

@@ -4,9 +4,10 @@ from typing import Any
 
 import pytest
 
+from coach.agents.agent import MAX_ROUNDS
 from coach.agents.ask import NOT_COVERED, ask
 from coach.agents.grade import grade_exercise
-from coach.agents.make import make_exercise, plan_by_rule
+from coach.agents.make import make_exercise
 from coach.agents.trace import Trace
 from coach.context import AppContext
 from coach.db.models import WordForm
@@ -15,7 +16,7 @@ from coach.llm import AgentRole, ModelError
 from coach.mcp_server.server import AGENT_TOOLS
 from coach.services import knowledge, practice, vocabulary
 from coach.services.errors import NotReadyError
-from tests.fake_models import FakeModels, use_tools
+from tests.fakes.models import FakeModels, use_tools
 
 pytestmark = pytest.mark.anyio
 
@@ -75,6 +76,11 @@ async def test_the_agents_work_together(context: AppContext, models: FakeModels)
         ({"source_ids": ["made-up-2020"]}, "made-up-2020"),
         ({"source_ids": []}, "Cite at least one"),
         ({"tasks": DRAFT["tasks"][:1]}, "Write 3 to 6 tasks"),
+        ({"tasks": DRAFT["tasks"] * 3}, "Write 3 to 6 tasks"),
+        (
+            {"tasks": [*DRAFT["tasks"], {"question": "Hi", "answers": []}]},
+            "Task 4 needs an answer",
+        ),
         (
             {"tasks": [*DRAFT["tasks"], {"question": "Hi", "answers": ["Good morning sir"]}]},
             "Answer 4 isn't in the language",
@@ -123,6 +129,22 @@ async def test_code_fetches_what_the_retrieval_agent_missed(
     assert tools == ["coach_get_grammar_point", "coach_search_knowledge"]
 
 
+async def test_a_model_that_never_stops_looking_is_stopped(context: AppContext, models: FakeModels):
+    models.replies = [PLAN, *[LOOKUPS] * MAX_ROUNDS, DRAFT]
+    _, content, trace = await make(context)
+    assert content.source_ids == ["li-sun-2024"] and models.replies == []
+    assert steps(trace, "model").count(("retrieval", "Choosing what to look up")) == MAX_ROUNDS
+
+
+async def test_a_model_is_told_why_its_tool_call_failed(context: AppContext, models: FakeModels):
+    wrong = use_tools(("coach_get_grammar_point", {"language": "eo", "key": "past"}))
+    models.replies = [PLAN, wrong, FOUND_IT, DRAFT]
+    _, content, trace = await make(context)
+    assert "Find keys with coach_list_grammar" in models.prompts[2]
+    assert any("past" in step.detail.get("error", "") for step in trace.steps)
+    assert content.grammar_key == "plural", "code fetched the right note"
+
+
 async def test_an_invented_topic_is_ignored(context: AppContext, models: FakeModels):
     models.replies = [PLAN | {"focus": "time-travel"}, LOOKUPS, FOUND_IT, DRAFT]
     _, content, _ = await make(context)
@@ -165,23 +187,7 @@ async def test_a_word_review_never_expects_another_words_form(context: AppContex
         [house] = knowledge.find_words(session, "eo", "domo", limit=1)
         session.add(WordForm(lexeme_id=house.id, form="estas"))  # now also a form of "domo"
     _, content, _ = await make(context, "word_review")
-    assert [task.answers for task in content.tasks] == [["kato"], ["granda"]]
-
-
-def test_choosing_a_topic_by_rule():
-    topics = [
-        {"key": key, "title": key, "level": level}
-        for key, level in (("a", "A1"), ("b", "A1"), ("c", "B1"))
-    ]
-
-    def choose(level: str, recent: list[str], weak: list[str]) -> str:
-        spots = [{"key": key, "title": key} for key in weak]
-        return plan_by_rule({"level": level, "weak_grammar": spots}, topics, recent).focus
-
-    assert choose("A1", recent=[], weak=[]) == "a"
-    assert choose("A1", recent=["a"], weak=[]) == "b"
-    assert choose("B1", recent=[], weak=[]) == "c"
-    assert choose("A1", recent=["c"], weak=["c"]) == "c"
+    assert [task.answers for task in content.tasks] == [["Kato"], ["granda"]]
 
 
 # --- Grading --------------------------------------------------------------------------------
@@ -227,6 +233,26 @@ async def test_without_a_model_unclear_answers_are_not_called_wrong(context: App
     with context.sessions() as session:
         [unscored] = practice.history(session, ANA, "eo")
     assert unscored.score is None, "it doesn't count"
+
+
+async def test_an_answer_the_model_skipped_is_not_called_wrong(
+    context: AppContext, models: FakeModels
+):
+    models.replies = [PLAN, LOOKUPS, FOUND_IT, DRAFT]
+    exercise_id, _, _ = await make(context)
+    models.replies = [{"items": [judge(2, correct=True)]}]
+    answers = ["Kato estas granda", "La domo estas granda", "La katoj estas granda"]
+    verdicts = await grade_exercise(context, ANA, exercise_id, answers)
+    assert [verdict.correct for verdict in verdicts] == [True, True, None]
+    assert "couldn't be checked" in verdicts[2].explanation
+
+
+async def test_a_word_in_another_form_is_explained(context: AppContext):
+    exercise_id, _, _ = await make(context, "word_review")
+    verdicts = await grade_exercise(context, ANA, exercise_id, ["estas", "katoj", "domo"])
+    assert [verdict.correct for verdict in verdicts] == [True, False, False]
+    assert "needs another form" in verdicts[1].explanation
+    assert verdicts[2].explanation == ""
 
 
 async def test_a_word_review_is_graded_and_scheduled_by_code(

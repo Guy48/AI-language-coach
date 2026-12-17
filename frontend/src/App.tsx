@@ -26,9 +26,15 @@ export default function App() {
   const learners = useLearners()
   const languages = useLanguages()
   const learner = learners.data?.[0]
-  const [chosen, setChosen] = useState<string>()
-  const code = chosen ?? learner?.languages[0].language
+  const [chosen, setChosen] = useState(() => localStorage.getItem('language'))
+  const learning = learner?.languages.map((item) => item.language) ?? []
+  const code = chosen && learning.includes(chosen) ? chosen : learning[0]
   const language = languages.data?.find((item) => item.code === code)
+
+  function choose(code: string) {
+    localStorage.setItem('language', code)
+    setChosen(code)
+  }
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16">
@@ -66,7 +72,7 @@ export default function App() {
             learner={learner}
             language={language}
             languages={languages.data}
-            onLanguage={setChosen}
+            onLanguage={choose}
           />
         ) : !language.installed ? (
           <InstallLanguage language={language} />

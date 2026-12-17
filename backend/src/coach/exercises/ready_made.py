@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from coach.db.models import LearnerWord, Lexeme, WordForm
 from coach.exercises.content import Content, Task
-from coach.languages.importers import tokenize
+from coach.exercises.grading import normalize, without_accents
+from coach.languages.importers import CONTENT_POS, tokenize
 from coach.services import knowledge, vocabulary
 from coach.services.errors import NotReadyError
 
@@ -50,18 +51,20 @@ def _gap_task(session: Session, learner_id: int, lexeme: Lexeme) -> Task | None:
     usable = [
         sentence
         for sentence in knowledge.find_sentences(session, lexeme.id, SENTENCES_TO_ROTATE)
-        if sum(token in forms for token in tokenize(sentence.text)) == 1
+        if sum(token in forms for token in tokenize(sentence.text, forms)) == 1
     ]
     if not usable:
         return None
     progress = session.get(LearnerWord, (learner_id, lexeme.id))
     # A different sentence each time, so the word is met in varied contexts.
     sentence = usable[(progress.reviews if progress else 0) % len(usable)]
-    answer = next(token for token in tokenize(sentence.text) if token in forms)
-    gap = re.compile(rf"(?<!\w){re.escape(answer)}(?!\w)", re.IGNORECASE)
+    form = next(token for token in tokenize(sentence.text, forms) if token in forms)
+    before, answer, after = re.split(
+        rf"(?<!\w)({re.escape(form)})(?!\w)", sentence.text, maxsplit=1, flags=re.IGNORECASE
+    )
     label = "Meaning" if progress else "New word"
     return Task(
-        prompt=gap.sub(GAP, sentence.text, count=1),
+        prompt=f"{before}{GAP}{after}",
         hint=f"{sentence.translation}\n{label}: {lexeme.lemma} = {lexeme.gloss}",
         answers=[answer],
         word_id=lexeme.id,
@@ -79,11 +82,25 @@ def _own_forms(session: Session, lexeme: Lexeme) -> set[str]:
         .join(Lexeme, Lexeme.id == WordForm.lexeme_id)
         .where(Lexeme.language == lexeme.language, Lexeme.id != lexeme.id, WordForm.form.in_(forms))
     )
-    return forms - set(session.scalars(shared)) | {lexeme.lemma}
+    return forms - set(session.scalars(shared)) | {lexeme.lemma.lower()}
 
 
 def word_forms(session: Session, lexeme_id: int) -> set[str]:
     return set(session.scalars(select(WordForm.form).where(WordForm.lexeme_id == lexeme_id)))
+
+
+def other_forms(session: Session, lexeme_id: int, answer: str) -> set[str]:
+    """The forms of a word that are wrong where `answer` is right.
+
+    An accent can make another form: "hablo" is "I speak", and "habló" is "he spoke". But the
+    dictionary also lists spellings without their accent, such as "dia" for "día". Those only
+    come with a basic form, or with a word that never changes.
+    """
+    lexeme = session.get_one(Lexeme, lexeme_id)
+    forms = word_forms(session, lexeme_id)
+    if lexeme.pos in CONTENT_POS.values() and normalize(answer) != normalize(lexeme.lemma):
+        return forms
+    return {form for form in forms if without_accents(form) != without_accents(answer)}
 
 
 def lesson_from_note(note: str) -> tuple[str, list[Task]]:

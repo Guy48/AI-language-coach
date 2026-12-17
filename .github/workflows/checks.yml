@@ -18,6 +18,9 @@ jobs:
           node-version: 26
       - run: npm ci
         working-directory: frontend
+      # The page's types are generated from the API. This fails if they are out of date.
+      - run: npm run api:types && git diff --exit-code src/api/schema.d.ts
+        working-directory: frontend
       - run: ./check.ps1
         shell: pwsh
         env:

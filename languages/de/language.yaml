@@ -1,0 +1,118 @@
+name: German
+native_name: Deutsch
+greeting: Hallo, {name}!
+vocabulary_size: 3000
+
+# The app shows this list and asks before downloading anything.
+downloads:
+  frequency:
+    title: Word frequencies
+    purpose: Puts the most useful words first
+    url: https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/de/de_50k.txt
+    size_mb: 0.7
+    source: FrequencyWords, from OpenSubtitles
+    licence: CC BY-SA 4.0
+    licence_url: https://creativecommons.org/licenses/by-sa/4.0/
+  dictionary:
+    title: Dictionary
+    purpose: English meanings and word forms
+    url: https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl.gz
+    size_mb: 99.3
+    source: Wiktionary, extracted by Kaikki
+    licence: CC BY-SA 4.0
+    licence_url: https://creativecommons.org/licenses/by-sa/4.0/
+  sentences:
+    title: Example sentences
+    purpose: Real German sentences
+    url: https://downloads.tatoeba.org/exports/per_language/deu/deu_sentences.tsv.bz2
+    size_mb: 12.2
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+  translations:
+    title: English sentences
+    purpose: Translations of the example sentences
+    url: https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2
+    size_mb: 25
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+  translation_links:
+    title: Translation links
+    purpose: Matches each sentence to its translation
+    url: https://downloads.tatoeba.org/exports/per_language/deu/deu-eng_links.tsv.bz2
+    size_mb: 3.6
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+
+# Corrections to the vocabulary, found by reading through the most common words.
+meanings:
+  abendessen: {pos: noun, gloss: "dinner"}
+  aber: {pos: conjunction, gloss: "but"}
+  ahnung: {pos: noun, gloss: "idea, clue"}
+  alter: {pos: noun, gloss: "age"}
+  arbeit: {pos: noun, gloss: "work"}
+  bedeuten: {pos: verb, gloss: "to mean"}
+  bild: {pos: noun, gloss: "picture"}
+  bitte: {pos: adverb, gloss: "please"}
+  bloß: {pos: adverb, gloss: "only, just"}
+  damit: {pos: adverb, gloss: "with it, with that"}
+  danke: {pos: interjection, gloss: "thank you"}
+  dank: {pos: noun, gloss: "thanks"}
+  denken: {pos: verb, gloss: "to think"}
+  denn: {pos: conjunction, gloss: "because"}
+  doch: {pos: adverb, gloss: "but, after all"}
+  eben: {pos: adverb, gloss: "just"}
+  eigentlich: {pos: adverb, gloss: "actually"}
+  endlich: {pos: adverb, gloss: "finally"}
+  etwas: {pos: pronoun, gloss: "something"}
+  fall: {pos: noun, gloss: "case; fall"}
+  feind: {pos: noun, gloss: "enemy"}
+  fertig: {pos: adjective, gloss: "finished, ready"}
+  gar: {pos: adverb, gloss: "at all"}
+  genau: {pos: adverb, gloss: "exactly"}
+  gerade: {pos: adverb, gloss: "just, right now"}
+  geschichte: {pos: noun, gloss: "story; history"}
+  gleich: {pos: adjective, gloss: "same, equal"}
+  glück: {pos: noun, gloss: "luck; happiness"}
+  grund: {pos: noun, gloss: "reason"}
+  haben: {pos: verb, gloss: "to have"}
+  hilfe: {pos: noun, gloss: "help"}
+  immer: {pos: adverb, gloss: "always"}
+  ja: {pos: interjection, gloss: "yes"}
+  klasse: {pos: noun, gloss: "class"}
+  klingen: {pos: verb, gloss: "to sound"}
+  kumpel: {pos: noun, gloss: "mate, buddy"}
+  legen: {pos: verb, gloss: "to lay, to put down"}
+  leid: {pos: adjective, gloss: "sorry"}
+  licht: {pos: noun, gloss: "light"}
+  lieb: {pos: adjective, gloss: "dear, kind"}
+  natürlich: {pos: adverb, gloss: "of course"}
+  ordnung: {pos: noun, gloss: "order"}
+  plan: {pos: noun, gloss: "plan"}
+  raum: {pos: noun, gloss: "room, space"}
+  recht: {pos: adjective, gloss: "right"}
+  schaffen: {pos: verb, gloss: "to manage, to get done"}
+  schatz: {pos: noun, gloss: "treasure; darling"}
+  schuld: {pos: noun, gloss: "fault, guilt"}
+  schwer: {pos: adjective, gloss: "heavy; difficult"}
+  sein: {pos: verb, gloss: "to be"}
+  setzen: {pos: verb, gloss: "to put, to set"}
+  spiel: {pos: noun, gloss: "game"}
+  stellen: {pos: verb, gloss: "to put"}
+  typ: {pos: noun, gloss: "guy; type"}
+  uhr: {pos: noun, gloss: "clock; o'clock"}
+  verstehen: {pos: verb, gloss: "to understand"}
+  wagen: {pos: noun, gloss: "car"}
+  werden: {pos: verb, gloss: "to become; will"}
+  wirklich: {pos: adverb, gloss: "really"}
+  wort: {pos: noun, gloss: "word"}
+  zeigen: {pos: verb, gloss: "to show"}
+  zeit: {pos: noun, gloss: "time"}
+  zurück: {pos: adverb, gloss: "back"}
+# Rare words that look like a form of a common one, and foreign words from subtitles.
+leave_out: [
+  andere, anderes, denke, gerne, glaube, großer, herzen, jungen, kleiner, lass, letzter, lieber,
+  mom, neues, sage, schulen, sichern, stunden, tagen, verdammen, warte, weiß, weißen, würde,
+]

@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from coach.config import Settings
 from coach.llm import AgentRole, ModelError, Models
-from tests.fake_server import FakeServer
+from tests.fakes.server import FakeServer
 
 pytestmark = pytest.mark.anyio
 

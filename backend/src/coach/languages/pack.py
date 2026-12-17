@@ -1,6 +1,6 @@
 """Reads what a language needs from its folder in languages/."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -28,6 +28,11 @@ class GrammarNote(BaseModel):
     text: str
 
 
+class Meaning(BaseModel):
+    pos: str
+    gloss: str
+
+
 @dataclass(frozen=True)
 class LanguagePack:
     code: str
@@ -38,6 +43,10 @@ class LanguagePack:
     # frequency, dictionary, sentences, translations and translation_links.
     downloads: dict[str, Download]
     grammar: list[GrammarNote]
+    # Corrections to the vocabulary: what a common word means, and rare words that look like a
+    # form of a common one.
+    meanings: dict[str, Meaning] = field(default_factory=dict)
+    leave_out: list[str] = field(default_factory=list)
 
 
 def load_packs(folder: Path) -> dict[str, LanguagePack]:
@@ -54,8 +63,11 @@ def get_pack(packs: dict[str, LanguagePack], code: str) -> LanguagePack:
 def _load_pack(path: Path) -> LanguagePack:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     downloads = {name: Download(**item) for name, item in data.pop("downloads").items()}
+    meanings = {word: Meaning(**item) for word, item in data.pop("meanings", {}).items()}
     notes = [_read_note(note) for note in sorted((path.parent / "grammar").glob("*.md"))]
-    return LanguagePack(code=path.parent.name, downloads=downloads, grammar=notes, **data)
+    return LanguagePack(
+        code=path.parent.name, downloads=downloads, grammar=notes, meanings=meanings, **data
+    )
 
 
 def _read_note(path: Path) -> GrammarNote:

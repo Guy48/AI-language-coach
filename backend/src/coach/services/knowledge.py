@@ -98,12 +98,12 @@ def find_sentences(session: Session, lexeme_id: int, limit: int) -> list[Sentenc
 
 def known_share(session: Session, language: str, text: str) -> float:
     """How much of a text is made of this language's common words, from 0 to 1."""
-    words = tokenize(text)
-    known = set(
-        session.scalars(
-            select(WordForm.form)
-            .join(Lexeme, Lexeme.id == WordForm.lexeme_id)
-            .where(Lexeme.language == language, WordForm.form.in_(words))
-        )
+    forms = (
+        select(WordForm.form)
+        .join(Lexeme, Lexeme.id == WordForm.lexeme_id)
+        .where(Lexeme.language == language)
     )
+    joined = or_(WordForm.form.contains("'"), WordForm.form.contains("-"))
+    words = tokenize(text, set(session.scalars(forms.where(joined))))
+    known = set(session.scalars(forms.where(WordForm.form.in_(words))))
     return sum(word in known for word in words) / max(1, len(words))

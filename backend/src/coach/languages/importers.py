@@ -5,9 +5,11 @@ import gzip
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Collection, Container, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from coach.languages.pack import Meaning
 
 # Kaikki's names for word types, and ours. Names, letters and prefixes aren't vocabulary.
 CONTENT_POS = {"noun": "noun", "verb": "verb", "adj": "adjective"}
@@ -21,10 +23,13 @@ FUNCTION_POS = {
     "num": "number",
     "intj": "interjection",
     "particle": "particle",
+    "contraction": "contraction",
 }
 POS = CONTENT_POS | FUNCTION_POS
 # The small, closed groups of words that hold sentences together.
-GRAMMAR_POS = {"preposition", "conjunction", "pronoun", "determiner", "article"}
+GRAMMAR_POS = {
+    "preposition", "conjunction", "pronoun", "determiner", "article", "contraction",
+}  # fmt: skip
 
 # Meanings that don't belong in a beginner's word list.
 SKIPPED_SENSES = {
@@ -34,8 +39,8 @@ SKIPPED_SENSES = {
 # A word whose main meaning is one of these is left out altogether.
 UNSUITABLE = {"offensive", "slur", "vulgar"}
 LETTER_NAME = re.compile(r"^(the )?name of the .*letter", re.IGNORECASE)
-# Rows in Kaikki's form lists that describe the table instead of the word.
-NOT_FORMS = {"table-tags", "inflection-template", "class", "romanization"}
+# Rows in Kaikki's form lists that describe the table, or name the helper verb ("haben").
+NOT_FORMS = {"table-tags", "inflection-template", "class", "romanization", "auxiliary"}
 
 GLOSSES_PER_WORD = 3
 SENTENCE_LENGTH = range(3, 13)
@@ -67,8 +72,24 @@ class ExampleSentence:
     words: frozenset[int]
 
 
-def tokenize(text: str) -> list[str]:
-    return re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)*", text.lower())
+def tokenize(text: str, known: Container[str] = ()) -> list[str]:
+    """The words of a text, in lower case.
+
+    "L'école" and "viens-tu" are two words: "l'" and "école", "viens" and "tu". "Aujourd'hui" and
+    "peut-être" are one, if they are in `known`.
+    """
+    words = []
+    for word in re.findall(r"[^\W\d_]+(?:['-][^\W\d_]+)*", straighten(text.lower())):
+        while word not in known and (mark := re.search("['-]", word)):
+            words.append(word[: mark.end()].rstrip("-"))
+            word = word[mark.end() :]
+        words.append(word)
+    return words
+
+
+def straighten(text: str) -> str:
+    """Write every apostrophe the same way."""
+    return text.replace("’", "'")
 
 
 def read_frequencies(path: Path) -> dict[str, int]:
@@ -80,16 +101,32 @@ def read_frequencies(path: Path) -> dict[str, int]:
     return frequencies
 
 
-def build_vocabulary(dictionary: Path, frequencies: dict[str, int], size: int) -> list[Word]:
-    """Choose the most common dictionary words, counting every form of a word together."""
+def build_vocabulary(
+    dictionary: Path,
+    frequencies: dict[str, int],
+    size: int,
+    meanings: Mapping[str, Meaning],
+    leave_out: Collection[str],
+) -> list[Word]:
+    """Choose the most common dictionary words, counting every form of a word together.
+
+    `meanings` and `leave_out` correct what the rules here get wrong for a language.
+    """
     entries, form_of = _read_dictionary(dictionary, frequencies)
-    best = {lemma: _usual_word(words, frequencies) for lemma, words in entries.items()}
+    best = {spelling: _usual_word(words, frequencies) for spelling, words in entries.items()}
+    for spelling, meaning in meanings.items():
+        if words := [word for word in entries.get(spelling, ()) if word.pos == meaning.pos]:
+            best[spelling] = _usual_word(words, frequencies)
+            best[spelling].glosses = [meaning.gloss]
+    for spelling in leave_out:
+        best.pop(spelling, None)
 
     scores: Counter[str] = Counter()
     for form, count in frequencies.items():
         parents = {parent for parent in form_of.get(form, ()) if parent in best and parent != form}
         own = best.get(form)
-        if own and (not parents or own.pos in GRAMMAR_POS | {"adverb"}):
+        is_own_word = own and (own.pos in GRAMMAR_POS | {"adverb"} or form in meanings)
+        if own and (is_own_word or not parents):
             scores[form] += count
             continue
         # "Son" is both a Spanish noun (a sound) and a form of "ser" (they are). Share the count
@@ -106,7 +143,7 @@ def build_vocabulary(dictionary: Path, frequencies: dict[str, int], size: int) -
     words = [best[lemma] for lemma, _ in scores.most_common(size)]
     for rank, word in enumerate(words, start=1):
         word.rank = rank
-        word.forms.add(word.lemma)
+        word.forms.add(word.lemma.lower())
         word.glosses = word.glosses[:GLOSSES_PER_WORD]
     return words
 
@@ -115,8 +152,10 @@ def _usual_word(words: list[Word], frequencies: dict[str, int]) -> Word:
     """Which word a spelling usually stands for, such as "poder": can, or power."""
 
     def use_of_other_forms(word: Word) -> int:
-        return sum(frequencies.get(form, 0) for form in word.forms if form != word.lemma)
+        return sum(frequencies.get(form, 0) for form in word.forms if form != word.lemma.lower())
 
+    # German writes nouns with a capital. Elsewhere it is mostly names, like "Padre" for God.
+    words = [word for word in words if word.lemma.islower()] or words
     if any(word.pos in GRAMMAR_POS for word in words):
         # These rarely have other forms. Many meanings are a better sign of the main word.
         grammar = [word for word in words if word.pos in GRAMMAR_POS | {"adverb"}]
@@ -127,16 +166,22 @@ def _usual_word(words: list[Word], frequencies: dict[str, int]) -> Word:
 def _read_dictionary(
     path: Path, frequencies: dict[str, int]
 ) -> tuple[dict[str, list[Word]], dict[str, set[str]]]:
-    """Keep only what matters for common words, since the whole file wouldn't fit in memory."""
+    """Keep only what matters for common words, since the whole file wouldn't fit in memory.
+
+    The keys are in lower case, like the word frequencies.
+    """
     entries: defaultdict[str, list[Word]] = defaultdict(list)
     form_of: defaultdict[str, set[str]] = defaultdict(set)
     seen, unsuitable = set(), set()
     with gzip.open(path, "rt", encoding="utf-8") as lines:
         for line in lines:
             entry = json.loads(line)
-            word = entry.get("word", "")
+            lemma = entry.get("word", "")
+            word = lemma.lower()
             if word not in frequencies or entry.get("pos") not in POS:
                 continue
+            if lemma.isupper():
+                continue  # abbreviations and letters
             # The first meaning listed is the main one. "Huevo" (egg) stays, despite its slang.
             if word not in seen:
                 seen.add(word)
@@ -149,7 +194,9 @@ def _read_dictionary(
             skipped = SKIPPED_SENSES - {"form-of", "alt-of"} if own_word else SKIPPED_SENSES
             for sense in entry.get("senses", ()):
                 if not own_word:
-                    form_of[word].update(target["word"] for target in sense.get("form_of", ()))
+                    form_of[word].update(
+                        target["word"].lower() for target in sense.get("form_of", ())
+                    )
                 if sense.get("glosses") and not skipped & set(sense.get("tags", ())):
                     glosses.append(_shorten(sense["glosses"][-1]))
             glosses = [gloss for gloss in dict.fromkeys(glosses) if gloss]
@@ -160,7 +207,7 @@ def _read_dictionary(
                     if not NOT_FORMS & set(form.get("tags", ()))
                     and tokenize(form["form"]) == [form["form"].lower()]
                 }
-                entries[word].append(Word(word, POS[entry["pos"]], glosses, forms))
+                entries[word].append(Word(lemma, POS[entry["pos"]], glosses, forms))
     for word in unsuitable:
         entries.pop(word, None)
         form_of.pop(word, None)
@@ -189,11 +236,11 @@ def choose_sentences(
 
     candidates = []
     for id, _, text in _rows(sentences, 3):
-        tokens = tokenize(text)
+        tokens = tokenize(text, by_form)
         if len(tokens) in SENTENCE_LENGTH and all(token in by_form for token in tokens):
             hardest = max(min(by_form[token]) for token in tokens)
             words = frozenset(index for token in tokens for index in by_form[token])
-            candidates.append((hardest, int(id), text, words))
+            candidates.append((hardest, int(id), straighten(text), words))
     candidates.sort(key=lambda row: row[:2])
 
     wanted = {row[1] for row in candidates}

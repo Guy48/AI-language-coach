@@ -1,3 +1,5 @@
+"""The MCP server, through a real client."""
+
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -8,7 +10,7 @@ from mcp.types import TextContent
 from coach.context import AppContext
 from coach.mcp_server.server import AGENT_TOOLS, READ_TOOLS, create_server
 from coach.services import practice
-from tests.fake_language import PLURAL_NOTE
+from tests.fakes.language import PLURAL_NOTE
 
 pytestmark = pytest.mark.anyio
 
@@ -53,6 +55,7 @@ async def test_each_agent_only_has_its_own_tools(context: AppContext):
 async def test_outside_apps_can_only_read(context: AppContext):
     async with Client(create_server(context, ANA)) as client:
         tools = (await client.list_tools()).tools
+        assert "Unknown tool" in await fail(client, "coach_record_result")
     assert {tool.name for tool in tools} == READ_TOOLS
     assert all(tool.annotations and tool.annotations.read_only_hint for tool in tools)
 

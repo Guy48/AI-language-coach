@@ -1,0 +1,117 @@
+name: French
+native_name: Français
+greeting: Bonjour, {name} !
+vocabulary_size: 3000
+
+# The app shows this list and asks before downloading anything.
+downloads:
+  frequency:
+    title: Word frequencies
+    purpose: Puts the most useful words first
+    url: https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/fr/fr_50k.txt
+    size_mb: 0.7
+    source: FrequencyWords, from OpenSubtitles
+    licence: CC BY-SA 4.0
+    licence_url: https://creativecommons.org/licenses/by-sa/4.0/
+  dictionary:
+    title: Dictionary
+    purpose: English meanings and word forms
+    url: https://kaikki.org/dictionary/French/kaikki.org-dictionary-French.jsonl.gz
+    size_mb: 59.2
+    source: Wiktionary, extracted by Kaikki
+    licence: CC BY-SA 4.0
+    licence_url: https://creativecommons.org/licenses/by-sa/4.0/
+  sentences:
+    title: Example sentences
+    purpose: Real French sentences
+    url: https://downloads.tatoeba.org/exports/per_language/fra/fra_sentences.tsv.bz2
+    size_mb: 9.8
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+  translations:
+    title: English sentences
+    purpose: Translations of the example sentences
+    url: https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2
+    size_mb: 25
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+  translation_links:
+    title: Translation links
+    purpose: Matches each sentence to its translation
+    url: https://downloads.tatoeba.org/exports/per_language/fra/fra-eng_links.tsv.bz2
+    size_mb: 2.7
+    source: Tatoeba
+    licence: CC BY 2.0 France
+    licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+
+# Corrections to the vocabulary, found by reading through the most common words.
+meanings:
+  accord: {pos: noun, gloss: "agreement"}
+  affaire: {pos: noun, gloss: "matter; business"}
+  argent: {pos: noun, gloss: "money; silver"}
+  assez: {pos: adverb, gloss: "enough; quite"}
+  bonjour: {pos: interjection, gloss: "hello"}
+  bureau: {pos: noun, gloss: "office; desk"}
+  chambre: {pos: noun, gloss: "bedroom"}
+  chance: {pos: noun, gloss: "luck; chance"}
+  changer: {pos: verb, gloss: "to change"}
+  chef: {pos: noun, gloss: "boss, chief"}
+  cher: {pos: adjective, gloss: "dear; expensive"}
+  chien: {pos: noun, gloss: "dog"}
+  chéri: {pos: noun, gloss: "darling"}
+  coup: {pos: noun, gloss: "blow, hit"}
+  droit: {pos: noun, gloss: "right; law"}
+  désolé: {pos: adjective, gloss: "sorry"}
+  eau: {pos: noun, gloss: "water"}
+  ensemble: {pos: adverb, gloss: "together"}
+  envie: {pos: noun, gloss: "wish, desire"}
+  esprit: {pos: noun, gloss: "mind, spirit"}
+  falloir: {pos: verb, gloss: "to be necessary"}
+  fille: {pos: noun, gloss: "girl, daughter"}
+  fils: {pos: noun, gloss: "son"}
+  fin: {pos: noun, gloss: "end"}
+  fois: {pos: noun, gloss: "time, occasion"}
+  gens: {pos: noun, gloss: "people"}
+  génial: {pos: adjective, gloss: "great, brilliant"}
+  histoire: {pos: noun, gloss: "story; history"}
+  ignorer: {pos: verb, gloss: "not to know; to ignore"}
+  importer: {pos: verb, gloss: "to matter; to import"}
+  juste: {pos: adjective, gloss: "fair; just"}
+  livre: {pos: noun, gloss: "book"}
+  mal: {pos: adverb, gloss: "badly"}
+  malade: {pos: adjective, gloss: "ill"}
+  manquer: {pos: verb, gloss: "to miss; to lack"}
+  meilleur: {pos: noun, gloss: "better, best"}
+  merci: {pos: interjection, gloss: "thank you"}
+  mieux: {pos: adverb, gloss: "better"}
+  moins: {pos: adverb, gloss: "less"}
+  parent: {pos: noun, gloss: "parent, relative"}
+  pas: {pos: adverb, gloss: "not"}
+  passer: {pos: verb, gloss: "to pass; to spend (time)"}
+  pays: {pos: noun, gloss: "country"}
+  peine: {pos: noun, gloss: "sorrow; trouble"}
+  plan: {pos: noun, gloss: "plan"}
+  plein: {pos: adjective, gloss: "full"}
+  porter: {pos: verb, gloss: "to carry; to wear"}
+  poser: {pos: verb, gloss: "to put down; to ask (a question)"}
+  propre: {pos: adjective, gloss: "clean; own"}
+  rapport: {pos: noun, gloss: "report; relation"}
+  retourner: {pos: verb, gloss: "to go back; to turn over"}
+  réussir: {pos: verb, gloss: "to succeed, to manage"}
+  salut: {pos: interjection, gloss: "hi; bye"}
+  sentir: {pos: verb, gloss: "to feel; to smell"}
+  seul: {pos: adjective, gloss: "alone, only"}
+  simple: {pos: adjective, gloss: "simple"}
+  sujet: {pos: noun, gloss: "subject"}
+  tenir: {pos: verb, gloss: "to hold"}
+  tirer: {pos: verb, gloss: "to pull; to shoot"}
+  truc: {pos: noun, gloss: "thing; trick"}
+  type: {pos: noun, gloss: "guy; type"}
+  vie: {pos: noun, gloss: "life"}
+  voler: {pos: verb, gloss: "to fly; to steal"}
+# Rare words that look like a form of a common one, and foreign words from subtitles.
+leave_out: [
+  a-t-il, ca, dit, parti, plait, puis-je,
+]

@@ -15,9 +15,9 @@ from langchain.messages import AIMessage
 from coach.api.app import create_app
 from coach.config import Settings
 from coach.llm import AgentRole, ModelError
-from tests.fake_language import FakeEmbedder, write_pack
-from tests.fake_models import FakeModels, use_tools
-from tests.fake_server import run_fake_server
+from tests.fakes.language import FakeEmbedder, write_pack
+from tests.fakes.models import FakeModels, use_tools
+from tests.fakes.server import run_fake_server
 
 LOOKUPS = use_tools(
     ("coach_get_grammar_point", {"language": "eo", "key": "plural"}),
@@ -77,6 +77,7 @@ class ScriptedModels(FakeModels):
 def main() -> None:
     with run_fake_server() as files, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         write_pack(Path(tmp) / "languages", files)
+        write_pack(Path(tmp) / "languages", files, "io", "Ido")
         settings = Settings(
             data_dir=Path(tmp) / "data",
             languages_dir=Path(tmp) / "languages",

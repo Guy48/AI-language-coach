@@ -48,7 +48,9 @@ async def check_by_code(state: GradeState, runtime: Runtime[Work]) -> Changes:
     work, verdicts = runtime.context, []
     with work.app.sessions() as session:
         for task, answer in zip(state["content"].tasks, state["answers"], strict=True):
-            forms = ready_made.word_forms(session, task.word_id) if task.word_id else set()
+            forms = set()
+            if task.word_id:
+                forms = ready_made.other_forms(session, task.word_id, task.answers[0])
             verdicts.append(grading.grade(task, answer, forms))
     sure = len(verdicts) - verdicts.count(None)
     work.trace.add("code", Action.CHECK, f"Graded {sure} of {len(verdicts)} answers by rule")

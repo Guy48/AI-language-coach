@@ -1,3 +1,5 @@
+"""What the API and the MCP server do with the database."""
+
 from datetime import UTC, datetime, timedelta
 
 import pytest

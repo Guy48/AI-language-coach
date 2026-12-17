@@ -27,8 +27,12 @@ class Cases(BaseModel):
 
 
 def load_cases(*paths: Path) -> Cases:
-    """Combine the questions about learning with those about one language."""
-    files = [Cases.model_validate(yaml.safe_load(path.read_text("utf-8"))) for path in paths]
+    """Combine the questions about learning with those about one language, if it has any."""
+    files = [
+        Cases.model_validate(yaml.safe_load(path.read_text("utf-8")))
+        for path in paths
+        if path.exists()
+    ]
     return Cases(
         development=[case for file in files for case in file.development],
         held_out=[case for file in files for case in file.held_out],

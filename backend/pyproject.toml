@@ -53,9 +53,19 @@ typeCheckingMode = "standard"
 testpaths = ["tests"]
 addopts = "-q"
 
+[tool.coverage.run]
+source = ["coach"]
+
+# Only checked with `uv run pytest --cov`, so that you can still run a few tests by themselves.
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+
 [dependency-groups]
 dev = [
     "pyright>=1.1.414",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]

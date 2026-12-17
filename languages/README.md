@@ -17,9 +17,16 @@ that has a `language.yaml`. Nothing is downloaded until a learner picks the lang
    - `Common mistake: ... as in "soy en Madrid". The right form is "estoy en Madrid".` If
      the mistake would be right with another meaning, say which one:
      `as in "hablé" for "I will speak".`
-3. Optionally, add test questions in `<code>/retrieval_cases.yaml` and `<code>/grading_cases.yaml`.
+3. Optionally, correct the vocabulary in `language.yaml`. The app chooses the most common words and
+   their meanings by rule, and gets some of them wrong. Read through the first few hundred, then
+   add:
+   - `meanings`, for a common word with the wrong meaning. Without it, the French "pas" would be
+     taught as "step" instead of "not". The word type has to be one that the dictionary lists.
+   - `leave_out`, for a rare word that looks like a form of a common one. The German verb
+     "stunden" (to defer) looks like the plural of "Stunde" (hour).
+4. Optionally, add test questions in `<code>/retrieval_cases.yaml` and `<code>/grading_cases.yaml`.
    The Spanish ones show the format.
-4. Run `uv run pytest` in `backend`, which checks every language folder.
+5. Run `uv run pytest` in `backend`, which checks every language folder.
 
 The text splitter finds words by spaces and punctuation, so languages written without spaces,
 such as Chinese, Japanese and Thai, would first need a splitter of their own in

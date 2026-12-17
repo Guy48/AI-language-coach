@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from tests.fake_server import FakeServer
+from tests.fakes.server import FakeServer
 
 FREQUENCIES = {
     "kato": 900,
@@ -76,7 +76,7 @@ class FakeEmbedder:
         return vector
 
 
-def write_pack(folder: Path, server: FakeServer, code: str = "eo") -> None:
+def write_pack(folder: Path, server: FakeServer, code: str = "eo", name: str = "Esperanto") -> None:
     """Make the language folder, and serve its downloads from the fake server."""
     files = {
         "frequency": "\n".join(f"{word} {count}" for word, count in FREQUENCIES.items()).encode(),
@@ -85,24 +85,24 @@ def write_pack(folder: Path, server: FakeServer, code: str = "eo") -> None:
         "translation_links": bz2.compress(b"1\t11\n2\t12\n"),
         "translations": bz2.compress(b"11\teng\tThe cat is big.\n12\teng\tA cat is big.\n"),
     }
-    for name, content in files.items():
-        server.files[f"/{name}"] = content
+    for file, content in files.items():
+        server.files[f"/{code}/{file}"] = content
     manifest = {
-        "name": "Esperanto",
-        "native_name": "Esperanto",
+        "name": name,
+        "native_name": name,
         "greeting": "Saluton, {name}!",
         "vocabulary_size": 4,
         "downloads": {
-            name: {
-                "title": name,
+            file: {
+                "title": file,
                 "purpose": "Testing",
-                "url": f"{server.url}/{name}",
+                "url": f"{server.url}/{code}/{file}",
                 "size_mb": 0.001,
                 "source": "Nobody",
                 "licence": "CC0",
                 "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
             }
-            for name in files
+            for file in files
         },
     }
     (folder / code / "grammar").mkdir(parents=True)

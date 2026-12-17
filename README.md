@@ -75,12 +75,12 @@ To use it in Claude Desktop, add this to `claude_desktop_config.json` with your 
 
 ## Results
 
-| Test, in Spanish with Gemini 3.5 Flash-Lite | Result |
+| Test, with Gemini 3.5 Flash-Lite | Result |
 |---|---|
-| The right document is in the top 5, on 29 questions never used for tuning | 83% hybrid, 79% keyword, 72% vector |
-| Evaluation agent, on 24 translations labelled right or wrong | 24 graded correctly |
+| The right document is in the top 5, on 29 questions about learning Spanish never used for tuning | 83% hybrid, 79% keyword, 72% vector |
+| Evaluation agent, on translations labelled right or wrong | Spanish 24 of 24, German 11 of 12, French 12 of 12 |
 
-These sets are small: one search question is worth 3 points. See [evals/](evals/README.md).
+These sets are small: one search question is worth 3 points. Search was only measured in Spanish. See [evals/](evals/README.md).
 
 ## Run it
 
@@ -98,15 +98,30 @@ npm install
 npm run dev               # open http://localhost:5173
 ```
 
-When you pick a language, the app lists what it needs to download and asks first. Spanish is the
-only one so far. [Adding another](languages/README.md) takes a folder, and no code.
+You can learn Spanish, German or French. When you pick one, the app lists what it needs to download
+and asks first. It never downloads anything for a language you didn't pick.
+[Adding another](languages/README.md) takes a folder, and usually no code.
 
-`./check.ps1` runs every check, including browser tests with a fake model in Microsoft Edge.
-GitHub Actions runs the same script on every push.
+## Tests
+
+No test needs the internet, an API key or a real model. They use a made-up language and a fake
+model that gives prepared replies.
+
+| Layer | What it shows | Command, in `backend` or `frontend` |
+|---|---|---|
+| [Unit](backend/tests/unit) | The rules written in code are right: grading, splitting text, choosing words. The grammar notes and papers are complete | `uv run pytest tests/unit` |
+| [Integration](backend/tests/integration) | The agents, MCP server, search, database and API work together, also when the model fails | `uv run pytest tests/integration` |
+| [Browser](frontend/e2e) | The page works from the first visit to a graded exercise, with a model and without one | `npm run e2e` |
+
+How good the models' answers are is measured separately, in [evals/](evals/README.md).
+
+`./check.ps1` runs all of them, along with linting and type checks. The browser tests use Microsoft
+Edge, and at least 95% of the backend's code has to be covered. GitHub Actions runs the same script on every push.
 
 ## Limits
 
-- The Spanish grammar notes haven't been reviewed by a fluent speaker yet.
+- The grammar notes haven't been reviewed by a fluent speaker yet. Spanish has 40, from A1 to B2.
+  German and French have 15 each, for A1 and A2.
 - It has no login, so it only listens on your own computer.
 - Only Gemini has been tested for real. LangChain also supports Anthropic, OpenAI and Ollama.
 

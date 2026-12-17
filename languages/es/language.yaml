@@ -45,3 +45,16 @@ downloads:
     source: Tatoeba
     licence: CC BY 2.0 France
     licence_url: https://creativecommons.org/licenses/by/2.0/fr/
+
+# Corrections to the vocabulary, found by reading through the most common words.
+meanings:
+  deber: {pos: verb, gloss: "must, to have to; to owe"}
+  encontrar: {pos: verb, gloss: "to find; to meet"}
+  gracias: {pos: interjection, gloss: "thank you"}
+  quedar: {pos: verb, gloss: "to stay; to be left"}
+  solo: {pos: adverb, gloss: "only"}
+  sí: {pos: particle, gloss: "yes"}
+# Rare words that look like a form of a common one, and foreign words from subtitles.
+leave_out: [
+  ala, do, sé,
+]

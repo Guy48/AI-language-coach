@@ -25,6 +25,16 @@ test('a new learner chooses a language and agrees to the download', async ({ pag
   await expect(page.getByRole('heading', { name: 'Saluton, Ana!' })).toBeVisible()
 })
 
+test('the chosen language is remembered, and needs its own download', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('Ido')
+  await expect(page.getByRole('heading', { name: 'Get the materials for Ido' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Get the materials for Ido' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('Esperanto')
+  await expect(page.getByRole('link', { name: 'Start practising' })).toBeVisible()
+})
+
 test('every exercise says why it works, and can be left again', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Start practising' }).click()
@@ -90,6 +100,30 @@ test('the home screen shows the progress, and the level can be changed', async (
   await expect(page.getByLabel('Your level')).toHaveValue('B1')
 })
 
+test('a word review is graded, and says when another form is needed', async ({ page }) => {
+  // The test before this one chose B1. Every word in this tiny language is A1.
+  await page.goto('/')
+  const saved = page.waitForResponse((response) => response.request().method() === 'PUT')
+  await page.getByLabel('Your level').selectOption('A1')
+  await saved
+
+  await page.getByRole('link', { name: 'Start practising' }).click()
+  await page.getByRole('button', { name: 'Start word review' }).click()
+  const gaps = page.getByRole('textbox')
+  await expect(gaps).toHaveCount(3)
+  await expect(page.getByText('New word: kato = cat')).toBeVisible()
+  await gaps.nth(0).fill('estas')
+  await gaps.nth(1).fill('katoj')
+  await gaps.nth(2).fill('domo')
+  await page.getByRole('button', { name: 'Check answers' }).click()
+  await expect(page.getByText('You got 1 of 3 right.')).toBeVisible()
+  await expect(page.locator('form').getByText('needs another form of it')).toHaveCount(1)
+  await expect(page.locator('ruby rt')).toHaveText(['Kato', 'granda'])
+
+  await page.getByRole('link', { name: 'Back to home' }).last().click()
+  await expect(page.getByText('Words learning').locator('..')).toContainText('3')
+})
+
 test('a question is answered from the notes', async ({ page }) => {
   await page.goto('/')
   await tab(page, 'Ask').click()
@@ -100,6 +134,14 @@ test('a question is answered from the notes', async ({ page }) => {
   await page.getByText('Plural nouns').click()
   await expect(page.getByText('Add -j to make a noun plural.')).toBeVisible()
   await shot(page, '11-answer')
+})
+
+test('a server that isn’t running is reported at the start', async ({ page }) => {
+  await page.route('**/api/**', (route) => route.abort())
+  await page.goto('/')
+  await expect(page.getByText('Connecting to the server')).toBeVisible()
+  // The page tries a few times before it gives up.
+  await expect(page.getByRole('alert')).toContainText('Can’t reach the server', { timeout: 15_000 })
 })
 
 test('a stopped server is reported, and the answers are kept', async ({ page }) => {

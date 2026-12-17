@@ -8,12 +8,12 @@ from coach.exercises.content import Task, Verdict
 
 
 def normalize(text: str) -> str:
-    """Ignore capitals, punctuation and extra spaces."""
-    return " ".join(re.sub(r"[^\w\s'’-]", " ", text.casefold()).split())
+    """Ignore capitals, punctuation, extra spaces and the style of apostrophes."""
+    return " ".join(re.sub(r"[^\w\s'-]", " ", text.casefold().replace("’", "'")).split())
 
 
 def without_accents(text: str) -> str:
-    decomposed = unicodedata.normalize("NFD", normalize(text))
+    decomposed = unicodedata.normalize("NFD", normalize(text).replace("œ", "oe"))
     return "".join(letter for letter in decomposed if not unicodedata.combining(letter))
 
 
@@ -26,6 +26,13 @@ def grade(task: Task, answer: str, other_forms: Collection[str] = ()) -> Verdict
     accepted = {normalize(text) for text in task.answers}
     if given in accepted:
         return Verdict(correct=True, expected=answer.strip(), recall="good")
+    if given in {normalize(form) for form in other_forms}:
+        return Verdict(
+            correct=False,
+            expected=expected,
+            explanation="That's the right word, but this sentence needs another form of it.",
+            recall="hard",
+        )
     for text in task.answers:
         if without_accents(given) == without_accents(text):
             return Verdict(
@@ -37,11 +44,4 @@ def grade(task: Task, answer: str, other_forms: Collection[str] = ()) -> Verdict
             )
     if task.word_id is None:
         return None  # there are many ways to translate a sentence
-    if given in other_forms:
-        return Verdict(
-            correct=False,
-            expected=expected,
-            explanation="That's the right word, but this sentence needs another form of it.",
-            recall="hard",
-        )
     return Verdict(correct=False, expected=expected, category="vocabulary", recall="again")
