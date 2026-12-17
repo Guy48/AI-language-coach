@@ -1,7 +1,7 @@
 """Choosing the AI model."""
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from coach.api.context import Context
 from coach.llm import PROVIDERS, ModelError, Models, has_key, installed_models
@@ -29,6 +29,8 @@ class ModelOut(BaseModel):
 
 
 class ModelIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     provider: str
     model: str
     # Empty to keep the one that is saved.
@@ -44,7 +46,7 @@ async def get_model(context: Context) -> ModelOut:
 async def choose_model(body: ModelIn, context: Context) -> ModelOut:
     """Try a model, and switch to it if it works."""
     try:
-        await context.models.choose(body.provider, body.model.strip(), body.api_key.strip())
+        await context.models.choose(body.provider, body.model, body.api_key)
     except ModelError as error:
         raise HTTPException(400, str(error)) from error
     return await _describe(context.models)

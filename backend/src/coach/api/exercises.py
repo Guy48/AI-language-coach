@@ -12,8 +12,8 @@ from coach.api.context import Context
 from coach.exercises.catalog import CATALOG
 from coach.exercises.content import Content, Verdict
 from coach.rag.techniques import Source, Technique
-from coach.services import learners, practice
-from coach.services.errors import NotFoundError
+from coach.services import knowledge, learners, practice
+from coach.services.errors import NotFoundError, NotReadyError
 
 router = APIRouter(tags=["exercises"])
 
@@ -87,6 +87,8 @@ async def make(learner_id: int, body: MakeIn, context: Context) -> ExerciseOut:
         raise NotFoundError(f"There is no exercise type called {body.type}")
     with context.sessions() as session:
         learners.get_level(session, learner_id, body.language)
+        if body.language not in knowledge.installed_languages(session):
+            raise NotReadyError("Download the materials for this language first.")
     row = await make_exercise(context, learner_id, body.language, body.type, body.words)
     content = Content.model_validate(row.content)
     return ExerciseOut(

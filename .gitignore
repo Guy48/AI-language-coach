@@ -1,4 +1,4 @@
-# Local data: database, downloaded datasets, generated audio
+# Local data: the database and the search model
 /data/*
 !/data/.gitkeep
 
@@ -16,6 +16,7 @@ dist/
 *.tsbuildinfo
 playwright-report/
 test-results/
+frontend/openapi.json
 
 # Secrets and local settings
 .env
@@ -26,5 +27,4 @@ test-results/
 # OS and editor
 .DS_Store
 Thumbs.db
-.vscode/*
-!.vscode/extensions.json
+.vscode/

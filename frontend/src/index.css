@@ -3,29 +3,43 @@
 
 /* Each colour for a light and a dark look. Every text colour has a contrast of at least 4.5 on the
    surfaces it is used on. */
-:root {
-  color-scheme: light dark; /* follows the computer, unless Settings says otherwise */
-  --bg: light-dark(#f4f4fb, #12142a);
-  --surface: light-dark(#ffffff, #1d2040);
-  --ink: light-dark(#1c1a38, #f2f2fc);
-  --soft: light-dark(#585676, #b4b6d8);
-  --line: light-dark(#dddcec, #343862);
-  --field: light-dark(#8583a6, #7b7fae);
-  --brand: light-dark(#3446d9, #97a3ff);
-  --on-brand: light-dark(#ffffff, #12142a);
-  --hero: light-dark(#3446d9, #3a48c9);
-  --good: light-dark(#136c43, #70e0a3);
-  --bad: light-dark(#b4232f, #ff979e);
-  /* Each exercise has its own colour. */
-  --words: light-dark(#963e00, #ffb866);
-  --words-tint: light-dark(#ffe6cc, #432f1b);
-  --grammar: light-dark(#6b2bbf, #cdb6ff);
-  --grammar-tint: light-dark(#ece3ff, #392a63);
-  --reading: light-dark(#0a5f66, #76dce1);
-  --reading-tint: light-dark(#d0eff0, #164149);
-  --on-accent: light-dark(#ffffff, #12142a);
+@theme {
+  --font-sans: 'Bricolage Grotesque Variable', sans-serif;
+  --color-bg: light-dark(#f4f4fb, #12142a);
+  --color-surface: light-dark(#ffffff, #1d2040);
+  --color-ink: light-dark(#1c1a38, #f2f2fc);
+  --color-soft: light-dark(#585676, #b4b6d8);
+  --color-line: light-dark(#dddcec, #343862);
+  --color-field: light-dark(#8583a6, #7b7fae);
+  --color-brand: light-dark(#3446d9, #97a3ff);
+  --color-on-brand: light-dark(#ffffff, #12142a);
+  --color-hero: light-dark(#3446d9, #3a48c9);
+  --color-good: light-dark(#136c43, #70e0a3);
+  --color-bad: light-dark(#b4232f, #ff979e);
+  --color-words: light-dark(#963e00, #ffb866);
+  --color-grammar: light-dark(#6b2bbf, #cdb6ff);
+  --color-reading: light-dark(#0a5f66, #76dce1);
+  /* Each exercise has its own. */
+  --color-accent: var(--color-brand);
+  --color-tint: var(--color-surface);
 }
 
+[data-exercise='word_review'] {
+  --color-accent: var(--color-words);
+  --color-tint: light-dark(#ffe6cc, #432f1b);
+}
+[data-exercise='grammar_practice'] {
+  --color-accent: var(--color-grammar);
+  --color-tint: light-dark(#ece3ff, #392a63);
+}
+[data-exercise='reading'] {
+  --color-accent: var(--color-reading);
+  --color-tint: light-dark(#d0eff0, #164149);
+}
+
+:root {
+  color-scheme: light dark; /* follows the computer, unless Settings says otherwise */
+}
 [data-look='light'] {
   color-scheme: light;
 }
@@ -33,44 +47,10 @@
   color-scheme: dark;
 }
 
-[data-exercise='word_review'] {
-  --accent: var(--words);
-  --tint: var(--words-tint);
-}
-[data-exercise='grammar_practice'] {
-  --accent: var(--grammar);
-  --tint: var(--grammar-tint);
-}
-[data-exercise='reading'] {
-  --accent: var(--reading);
-  --tint: var(--reading-tint);
-}
-
-@theme inline {
-  --font-sans: 'Bricolage Grotesque Variable', sans-serif;
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-ink: var(--ink);
-  --color-soft: var(--soft);
-  --color-line: var(--line);
-  --color-field: var(--field);
-  --color-brand: var(--brand);
-  --color-on-brand: var(--on-brand);
-  --color-hero: var(--hero);
-  --color-good: var(--good);
-  --color-bad: var(--bad);
-  --color-words: var(--words);
-  --color-grammar: var(--grammar);
-  --color-reading: var(--reading);
-  --color-accent: var(--accent);
-  --color-tint: var(--tint);
-  --color-on-accent: var(--on-accent);
-}
-
 @layer base {
   body {
-    background: var(--bg);
-    color: var(--ink);
+    background: var(--color-bg);
+    color: var(--color-ink);
     font-size: 1.0625rem;
     line-height: 1.55;
   }
@@ -84,7 +64,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--brand);
+    outline: 3px solid var(--color-brand);
     outline-offset: 2px;
   }
 
@@ -97,7 +77,7 @@
 @layer components {
   .panel {
     border-radius: 1.25rem;
-    background: var(--surface);
+    background: var(--color-surface);
     padding: clamp(1.25rem, 4vw, 2.25rem);
   }
 
@@ -108,9 +88,9 @@
 
   .field {
     min-height: 2.875rem;
-    border: 1px solid var(--field);
+    border: 1px solid var(--color-field);
     border-radius: 0.75rem;
-    background: var(--surface);
+    background: var(--color-surface);
     padding: 0.375rem 0.875rem;
   }
 
@@ -119,9 +99,9 @@
     min-height: 2.875rem;
     align-items: center;
     border-radius: 999px;
-    background: var(--accent, var(--brand));
+    background: var(--color-accent);
     padding-inline: 1.5rem;
-    color: var(--on-accent);
+    color: var(--color-on-brand);
     font-weight: 650;
   }
 
@@ -156,7 +136,7 @@
   /* A gap in a sentence, filled in where it stands. */
   .gap {
     width: 8rem;
-    border-bottom: 2px solid var(--accent);
+    border-bottom: 2px solid var(--color-accent);
     background: transparent;
     text-align: center;
   }
@@ -168,12 +148,12 @@
 
   .corrected del {
     display: inline-block;
-    color: var(--soft);
-    text-decoration-color: var(--bad);
+    color: var(--color-soft);
+    text-decoration-color: var(--color-bad);
   }
 
   .corrected rt {
-    color: var(--bad);
+    color: var(--color-bad);
     font-size: 0.85em;
     font-weight: 650;
   }

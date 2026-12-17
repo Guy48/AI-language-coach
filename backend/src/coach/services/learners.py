@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Iterable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -7,7 +7,7 @@ from coach.db.models import Learner, LearnerLanguage
 from coach.services.errors import NotFoundError
 
 
-def create_learner(session: Session, name: str, languages: Sequence[str], level: str) -> Learner:
+def create_learner(session: Session, name: str, languages: Iterable[str], level: str) -> Learner:
     rows = [LearnerLanguage(language=language, level=level) for language in languages]
     learner = Learner(name=name, languages=rows)
     session.add(learner)

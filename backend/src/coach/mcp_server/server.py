@@ -61,7 +61,7 @@ AGENT_TOOLS = {
         "coach_find_sentences",
     },
     AgentRole.GENERATION: set(),
-    AgentRole.EVALUATION: {"coach_get_grammar_point", "coach_record_result"},
+    AgentRole.EVALUATION: {"coach_record_result"},
 }
 # What outside apps may use: everything that doesn't change any data.
 READ_TOOLS = {

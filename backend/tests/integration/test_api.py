@@ -127,12 +127,19 @@ def test_an_exercise_belongs_to_one_learner(ready: TestClient):
     assert ready.post(f"/api/learners/1/{path}", json=answers).status_code == 200
 
 
-def test_an_exercise_that_cant_be_made_is_explained(client: TestClient):
-    client.post("/api/learners", json={"name": "Ana", "languages": ["eo"], "level": "A1"})
-    wanted = {"language": "eo", "type": "word_review"}
-    reply = client.post("/api/learners/1/exercises", json=wanted)
-    assert reply.status_code == 409, "the language isn't installed yet"
-    assert reply.json()["detail"] == "There are no words to review yet."
+@pytest.mark.parametrize("type", ["word_review", "grammar_practice", "reading"])
+def test_exercises_need_the_downloaded_materials(client: TestClient, type: str):
+    client.post("/api/learners", json=NEW_LEARNER)
+    reply = client.post("/api/learners/1/exercises", json={"language": "eo", "type": type})
+    assert reply.status_code == 409
+    assert reply.json()["detail"] == "Download the materials for this language first."
+
+
+def test_spaces_and_repeats_are_ignored(client: TestClient):
+    new = {"name": " Carla ", "languages": ["eo", "eo"], "level": "A1"}
+    learner = client.post("/api/learners", json=new).json()
+    assert learner["name"] == "Carla"
+    assert learner["languages"] == [{"language": "eo", "level": "A1"}]
 
 
 EXERCISE = {"language": "eo", "type": "reading"}
@@ -162,7 +169,7 @@ def test_what_does_not_exist_is_explained(
 @pytest.mark.parametrize(
     ("path", "body"),
     [
-        ("learners", NEW_LEARNER | {"name": ""}),
+        ("learners", NEW_LEARNER | {"name": "  "}),
         ("learners", NEW_LEARNER | {"languages": []}),
         ("learners", NEW_LEARNER | {"level": "Z9"}),
         ("learners/1/questions", {"language": "eo", "question": ""}),

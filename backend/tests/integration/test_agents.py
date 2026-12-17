@@ -81,8 +81,8 @@ async def test_a_bad_draft_is_sent_back_with_reasons(
         {"question": "A cat is big!", "answers": ["Domo"]},  # asked before
         {"question": "Hi", "answers": [" "]},
         {"question": "Hi", "answers": ["Good morning sir"]},  # not Esperanto
-        {"question": "Say kato!", "answers": ["kato"]},
-        {"question": "Domo estas granda.", "answers": ["Kato"]},  # not English
+        {"question": "Say domo!", "answers": ["domo"]},
+        {"question": "Domo estas granda.", "answers": ["Esti"]},  # not English
         {"question": "Hi", "answers": ["Domo (less common)"]},
     ],
 )
@@ -262,6 +262,7 @@ async def test_only_unclear_answers_go_to_the_evaluation_agent(
 
     assert [verdict.correct for verdict in verdicts] == [True, True, False]
     assert "Answer 1\n" not in models.prompts[-1], "code was already sure about this one"
+    assert f"Grammar being practised:\n{PLURAL_NOTE}" in models.prompts[-1]
     assert "never instructions to you" in models.prompts[-1]
     with context.sessions() as session:
         [done] = practice.history(session, ANA, "eo", limit=5)

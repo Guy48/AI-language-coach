@@ -48,7 +48,7 @@ async def evaluate(context: AppContext, cases: list[Case], language: str) -> lis
         tasks = [
             Task(prompt=f"Translate: {case.english}", answers=[case.reference]) for case in batch
         ]
-        content = Content(intro="", tasks=tasks).model_dump()
+        content = Content(intro="Everyday sentences.", tasks=tasks).model_dump()
         with context.sessions.begin() as session:
             exercise_id = practice.save_exercise(
                 session, learner_id, language, GRAMMAR_PRACTICE.key, content
