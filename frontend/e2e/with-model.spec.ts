@@ -26,12 +26,13 @@ test('a new learner chooses a language and agrees to the download', async ({ pag
 })
 
 test('the chosen language is remembered, and needs its own download', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#settings')
   await page.getByRole('combobox', { name: 'Language' }).selectOption('Ido')
   await expect(page.getByRole('heading', { name: 'Get the materials for Ido' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Get the materials for Ido' })).toBeVisible()
   await page.getByRole('combobox', { name: 'Language' }).selectOption('Esperanto')
+  await tab(page, 'Home').click()
   await expect(page.getByRole('link', { name: 'Start practising' })).toBeVisible()
 })
 
@@ -83,7 +84,7 @@ test('a grammar practice is corrected, explained and shows how it was made', asy
   await expect(page.getByText('What size is the cat?')).toBeVisible()
 })
 
-test('the home screen shows the progress, and the level can be changed', async ({ page }) => {
+test('the home screen shows the progress', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Exercises done')).toBeVisible()
   await expect(page.getByText('67%')).toBeVisible()
@@ -95,21 +96,50 @@ test('the home screen shows the progress, and the level can be changed', async (
   await shot(page, '9-home-phone')
   const width = await page.evaluate(() => document.documentElement.scrollWidth)
   expect(width, 'nothing sticks out on a phone').toBe(390)
+})
 
+test('the level, the name, the look and the length of a review can be changed', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/#settings')
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  const light = await background()
+  await shot(page, '15-settings')
+
+  await page.getByLabel('Look').selectOption('Dark')
+  expect(await background(), 'other than the computer’s').not.toBe(light)
+  await page.getByLabel('Words per review').selectOption('10')
+  const saved = page.waitForResponse((response) => response.request().method() === 'PUT')
   await page.getByLabel('Your level').selectOption('B1')
-  await page.waitForResponse((response) => response.url().endsWith('/api/learners'))
+  await saved
+  await page.getByLabel('Your name').fill('Anna')
+  await page.getByRole('button', { name: 'Save name' }).click()
+  await expect(page.getByText('Saved.')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot(page, '16-settings-phone-dark')
+  const width = await page.evaluate(() => document.documentElement.scrollWidth)
+  expect(width, 'nothing sticks out on a phone').toBe(390)
+
   await page.reload()
+  expect(await background()).not.toBe(light)
   await expect(page.getByLabel('Your level')).toHaveValue('B1')
+  await expect(page.getByLabel('Words per review')).toHaveValue('10')
+  await tab(page, 'Home').click()
+  await expect(page.getByRole('heading', { name: 'Saluton, Anna!' })).toBeVisible()
+
+  await tab(page, 'Practise').click()
+  const asked = page.waitForRequest('**/exercises')
+  await page.getByRole('button', { name: 'Start word review' }).click()
+  expect((await asked).postDataJSON()).toMatchObject({ type: 'word_review', words: 10 })
 })
 
 test('a word review is graded, and says when another form is needed', async ({ page }) => {
   // The test before this one chose B1. Every word in this tiny language is A1.
-  await page.goto('/')
+  await page.goto('/#settings')
   const saved = page.waitForResponse((response) => response.request().method() === 'PUT')
   await page.getByLabel('Your level').selectOption('A1')
   await saved
 
-  await page.getByRole('link', { name: 'Start practising' }).click()
+  await tab(page, 'Practise').click()
   await page.getByRole('button', { name: 'Start word review' }).click()
   const gaps = page.getByRole('textbox')
   await expect(gaps).toHaveCount(3)

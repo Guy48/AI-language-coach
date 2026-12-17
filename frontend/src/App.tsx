@@ -1,12 +1,13 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 
 import { useLanguages, useLearners } from './api/queries'
 import { Ask } from './components/Ask'
 import { Home } from './components/Home'
 import { InstallLanguage } from './components/InstallLanguage'
-import { ModelSettings } from './components/ModelSettings'
 import { Practice } from './components/Practice'
+import { Settings } from './components/Settings'
 import { Welcome } from './components/Welcome'
+import { useSaved } from './saved'
 
 const TABS = { home: 'Home', practise: 'Practise', ask: 'Ask', settings: 'Settings' }
 
@@ -27,15 +28,16 @@ export default function App() {
   const learners = useLearners()
   const languages = useLanguages()
   const learner = learners.data?.[0]
-  const [chosen, setChosen] = useState(() => localStorage.getItem('language'))
+  const [chosen, choose] = useSaved('language', '')
+  const [look, setLook] = useSaved('look', 'auto')
   const learning = learner?.languages.map((item) => item.language) ?? []
-  const code = chosen && learning.includes(chosen) ? chosen : learning[0]
+  const code = learning.includes(chosen) ? chosen : learning[0]
   const language = languages.data?.find((item) => item.code === code)
 
-  function choose(code: string) {
-    localStorage.setItem('language', code)
-    setChosen(code)
-  }
+  // index.css has the colours for each look.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.look = look
+  }, [look])
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16">
@@ -69,14 +71,16 @@ export default function App() {
         ) : !learner || !language ? (
           <Welcome languages={languages.data} />
         ) : tab === 'home' ? (
-          <Home
+          <Home learner={learner} language={language} />
+        ) : tab === 'settings' ? (
+          <Settings
             learner={learner}
             language={language}
             languages={languages.data}
             onLanguage={choose}
+            look={look}
+            onLook={setLook}
           />
-        ) : tab === 'settings' ? (
-          <ModelSettings />
         ) : !language.installed ? (
           <InstallLanguage language={language} />
         ) : tab === 'practise' ? (

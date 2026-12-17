@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from coach.api.app import create_app
 from coach.config import Settings
+from coach.exercises import ready_made
 from tests.fakes.language import FakeEmbedder
 from tests.fakes.models import FakeModels
 from tests.waiting import wait_for
@@ -63,6 +64,29 @@ def test_from_the_first_visit_to_a_graded_exercise(client: TestClient):
     assert [day["exercises"] for day in progress["week"]] == [0, 0, 0, 0, 0, 0, 1]
     assert progress["grammar"][0]["title"] == "Plural nouns"
     assert client.post(path, json={"answers": ["", "", ""]}).status_code == 409
+
+
+def test_the_name_can_be_changed(ready: TestClient):
+    assert ready.put("/api/learners/1", json={"name": "Anna"}).json()["name"] == "Anna"
+    assert [person["name"] for person in ready.get("/api/learners").json()] == ["Anna", "Beto"]
+    assert ready.put("/api/learners/1", json={"name": ""}).status_code == 422
+    assert ready.put("/api/learners/9", json={"name": "Anna"}).status_code == 404
+
+
+def test_the_length_of_a_word_review(ready: TestClient, monkeypatch: pytest.MonkeyPatch):
+    asked = []
+    original = ready_made.word_review
+
+    def spy(session, learner_id, language, words):
+        asked.append(words)
+        return original(session, learner_id, language, words)
+
+    monkeypatch.setattr(ready_made, "word_review", spy)
+    wanted = {"language": "eo", "type": "word_review"}
+    ready.post("/api/learners/1/exercises", json=wanted)
+    ready.post("/api/learners/1/exercises", json=wanted | {"words": 15})
+    assert asked == [5, 15]
+    assert ready.post("/api/learners/1/exercises", json=wanted | {"words": 7}).status_code == 422
 
 
 def test_asking_and_changing_the_level(client: TestClient):

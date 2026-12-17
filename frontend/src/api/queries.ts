@@ -42,6 +42,20 @@ export function useCreateLearner() {
   })
 }
 
+export function useRename(learnerId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) =>
+      unwrap(
+        api.PUT('/api/learners/{learner_id}', {
+          params: { path: { learner_id: learnerId } },
+          body: { name },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['learners'] }),
+  })
+}
+
 /** Changes the level in a language, or starts learning it. */
 export function useSetLevel(learnerId: number) {
   const queryClient = useQueryClient()
@@ -131,7 +145,7 @@ export function useExerciseTypes() {
 /** Finishes when the agents have made the exercise. */
 export function useMakeExercise(learnerId: number) {
   return useMutation({
-    mutationFn: (body: { language: string; type: string }) =>
+    mutationFn: (body: Schemas['MakeIn']) =>
       unwrap(
         api.POST('/api/learners/{learner_id}/exercises', {
           params: { path: { learner_id: learnerId } },

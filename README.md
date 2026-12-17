@@ -106,6 +106,9 @@ You can learn Spanish, German or French. When you pick one, the app lists what i
 and asks first. It never downloads anything for a language you didn't pick.
 [Adding another](languages/README.md) takes a folder, and usually no code.
 
+**Settings** also has the language, your level, your name, the number of words per review, and a light
+or dark look.
+
 ## Tests
 
 No test needs the internet, an API key or a real model. They use a made-up language and a fake

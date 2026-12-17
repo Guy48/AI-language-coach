@@ -26,6 +26,12 @@ def list_learners(session: Session) -> list[Learner]:
     return list(session.scalars(select(Learner).options(selectinload(Learner.languages))))
 
 
+def rename(session: Session, learner_id: int, name: str) -> Learner:
+    learner = get_learner(session, learner_id)
+    learner.name = name
+    return learner
+
+
 def set_level(session: Session, learner_id: int, language: str, level: str) -> Learner:
     """Change the level in a language, or start learning it."""
     learner = get_learner(session, learner_id)

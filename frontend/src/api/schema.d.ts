@@ -22,6 +22,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learners/{learner_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Rename Learner */
+        put: operations["rename_learner_api_learners__learner_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learners/{learner_id}/languages/{language}": {
         parameters: {
             query?: never;
@@ -370,6 +387,12 @@ export interface components {
             language: string;
             /** Type */
             type: string;
+            /**
+             * Words
+             * @default 5
+             * @enum {integer}
+             */
+            words: 5 | 10 | 15;
         };
         /** ModelIn */
         ModelIn: {
@@ -393,6 +416,11 @@ export interface components {
             is_ready: boolean;
             /** Providers */
             providers: components["schemas"]["ProviderOut"][];
+        };
+        /** NameIn */
+        NameIn: {
+            /** Name */
+            name: string;
         };
         /** PassageOut */
         PassageOut: {
@@ -596,6 +624,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_learner_api_learners__learner_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

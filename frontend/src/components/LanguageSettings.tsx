@@ -1,7 +1,11 @@
 import { useSetLevel, type Language, type Learner } from '../api/queries'
+import { useSaved } from '../saved'
 import { LevelSelect } from './LevelSelect'
+import { Select } from './Select'
 
-/** Which language to work on, and at which level. */
+const WORDS = { 5: '5', 10: '10', 15: '15' }
+
+/** Which language to work on, at which level, and how much at a time. */
 export function LanguageSettings({
   learner,
   language,
@@ -14,6 +18,7 @@ export function LanguageSettings({
   onLanguage: (code: string) => void
 }) {
   const setLevel = useSetLevel(learner.id)
+  const [words, setWords] = useSaved('words', '5')
   const level = learner.languages.find((item) => item.language === language.code)?.level ?? 'A1'
 
   function choose(code: string) {
@@ -23,27 +28,19 @@ export function LanguageSettings({
   }
 
   return (
-    <section aria-label="Language" className="flex flex-wrap gap-6">
-      {languages.length > 1 && (
-        <label className="flex items-center gap-3">
-          <span className="font-semibold">Language</span>
-          <select
-            className="field"
-            value={language.code}
-            onChange={(event) => choose(event.target.value)}
-          >
-            {languages.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+    <div className="panel flex flex-wrap gap-6">
+      <Select
+        label="Language"
+        value={language.code}
+        options={Object.fromEntries(languages.map((item) => [item.code, item.name]))}
+        onChange={choose}
+      />
       <LevelSelect
         value={level}
         onChange={(value) => setLevel.mutate({ language: language.code, level: value })}
       />
-    </section>
+      <Select label="Words per review" value={words} options={WORDS} onChange={setWords} />
+      {setLevel.isError && <p role="alert">{setLevel.error.message}</p>}
+    </div>
   )
 }

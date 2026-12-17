@@ -1,4 +1,5 @@
 import { useExerciseTypes, useMakeExercise, type ExerciseType } from '../api/queries'
+import { useSaved } from '../saved'
 import { Exercise } from './Exercise'
 import { ExitLink } from './ExitLink'
 
@@ -6,6 +7,7 @@ import { ExitLink } from './ExitLink'
 export function Practice({ learnerId, language }: { learnerId: number; language: string }) {
   const types = useExerciseTypes()
   const make = useMakeExercise(learnerId)
+  const [words] = useSaved('words', '5')
   const type = types.data?.find((item) => item.key === make.data?.type)
   const problem = types.error?.message ?? make.error?.message
 
@@ -24,7 +26,9 @@ export function Practice({ learnerId, language }: { learnerId: number; language:
           <Choice
             key={item.key}
             type={item}
-            onStart={() => make.mutate({ language, type: item.key })}
+            onStart={() =>
+              make.mutate({ language, type: item.key, words: Number(words) as 5 | 10 | 15 })
+            }
           />
         ))}
       </ul>

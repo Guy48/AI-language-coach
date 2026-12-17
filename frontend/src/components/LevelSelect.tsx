@@ -1,4 +1,5 @@
 import type { Level } from '../api/queries'
+import { Select } from './Select'
 
 const LEVELS: Record<Level, string> = {
   A1: 'A1, just starting',
@@ -14,20 +15,5 @@ export function LevelSelect({
   value: Level
   onChange: (level: Level) => void
 }) {
-  return (
-    <label className="flex flex-wrap items-center gap-3">
-      <span className="font-semibold">Your level</span>
-      <select
-        className="field"
-        value={value}
-        onChange={(event) => onChange(event.target.value as Level)}
-      >
-        {Object.entries(LEVELS).map(([level, description]) => (
-          <option key={level} value={level}>
-            {description}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
+  return <Select label="Your level" value={value} options={LEVELS} onChange={onChange} />
 }

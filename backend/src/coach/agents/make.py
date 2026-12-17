@@ -279,9 +279,9 @@ GRAPH = build_graph()
 
 
 async def make_exercise(
-    app: AppContext, learner_id: int, language: str, exercise_key: str
+    app: AppContext, learner_id: int, language: str, exercise_key: str, words: int = 5
 ) -> Exercise:
-    """Make an exercise and save it."""
+    """Make an exercise and save it. `words` is the length of a word review."""
     exercise, trace = CATALOG[exercise_key], Trace()
     if exercise.brief:
         work = Work(app, trace, learner_id, language, exercise)
@@ -290,7 +290,7 @@ async def make_exercise(
         content = state["content"]
     else:
         with app.sessions() as session:
-            content = ready_made.word_review(session, learner_id, language)
+            content = ready_made.word_review(session, learner_id, language, words)
         trace.add("code", Action.DECISION, f"Picked {len(content.tasks)} words to practise")
     with app.sessions.begin() as session:
         return practice.save_exercise(

@@ -1,19 +1,8 @@
 import { useModel, useProgress, type Language, type Learner, type Progress } from '../api/queries'
 import { InstallLanguage } from './InstallLanguage'
-import { LanguageSettings } from './LanguageSettings'
 
 /** Greets the learner and shows how it's going. */
-export function Home({
-  learner,
-  language,
-  languages,
-  onLanguage,
-}: {
-  learner: Learner
-  language: Language
-  languages: Language[]
-  onLanguage: (code: string) => void
-}) {
+export function Home({ learner, language }: { learner: Learner; language: Language }) {
   const progress = useProgress(learner.id, language.code)
   const model = useModel()
 
@@ -47,13 +36,6 @@ export function Home({
       {!language.installed && <InstallLanguage language={language} />}
       {progress.isError && <p role="alert">{progress.error.message}</p>}
       {progress.data && progress.data.exercises > 0 && <Statistics progress={progress.data} />}
-
-      <LanguageSettings
-        learner={learner}
-        language={language}
-        languages={languages}
-        onLanguage={onLanguage}
-      />
     </div>
   )
 }

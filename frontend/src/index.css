@@ -1,51 +1,36 @@
 @import '@fontsource-variable/bricolage-grotesque/opsz.css';
 @import 'tailwindcss';
 
-/* Every text colour has a contrast of at least 4.5 on the surfaces it is used on. */
+/* Each colour for a light and a dark look. Every text colour has a contrast of at least 4.5 on the
+   surfaces it is used on. */
 :root {
-  color-scheme: light dark;
-  --bg: #f4f4fb;
-  --surface: #ffffff;
-  --ink: #1c1a38;
-  --soft: #585676;
-  --line: #dddcec;
-  --field: #8583a6;
-  --brand: #3446d9;
-  --on-brand: #ffffff;
-  --hero: #3446d9;
-  --good: #136c43;
-  --bad: #b4232f;
+  color-scheme: light dark; /* follows the computer, unless Settings says otherwise */
+  --bg: light-dark(#f4f4fb, #12142a);
+  --surface: light-dark(#ffffff, #1d2040);
+  --ink: light-dark(#1c1a38, #f2f2fc);
+  --soft: light-dark(#585676, #b4b6d8);
+  --line: light-dark(#dddcec, #343862);
+  --field: light-dark(#8583a6, #7b7fae);
+  --brand: light-dark(#3446d9, #97a3ff);
+  --on-brand: light-dark(#ffffff, #12142a);
+  --hero: light-dark(#3446d9, #3a48c9);
+  --good: light-dark(#136c43, #70e0a3);
+  --bad: light-dark(#b4232f, #ff979e);
   /* Each exercise has its own colour. */
-  --words: #963e00;
-  --words-tint: #ffe6cc;
-  --grammar: #6b2bbf;
-  --grammar-tint: #ece3ff;
-  --reading: #0a5f66;
-  --reading-tint: #d0eff0;
-  --on-accent: #ffffff;
+  --words: light-dark(#963e00, #ffb866);
+  --words-tint: light-dark(#ffe6cc, #432f1b);
+  --grammar: light-dark(#6b2bbf, #cdb6ff);
+  --grammar-tint: light-dark(#ece3ff, #392a63);
+  --reading: light-dark(#0a5f66, #76dce1);
+  --reading-tint: light-dark(#d0eff0, #164149);
+  --on-accent: light-dark(#ffffff, #12142a);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12142a;
-    --surface: #1d2040;
-    --ink: #f2f2fc;
-    --soft: #b4b6d8;
-    --line: #343862;
-    --field: #7b7fae;
-    --brand: #97a3ff;
-    --on-brand: #12142a;
-    --hero: #3a48c9;
-    --good: #70e0a3;
-    --bad: #ff979e;
-    --words: #ffb866;
-    --words-tint: #432f1b;
-    --grammar: #cdb6ff;
-    --grammar-tint: #392a63;
-    --reading: #76dce1;
-    --reading-tint: #164149;
-    --on-accent: #12142a;
-  }
+[data-look='light'] {
+  color-scheme: light;
+}
+[data-look='dark'] {
+  color-scheme: dark;
 }
 
 [data-exercise='word_review'] {

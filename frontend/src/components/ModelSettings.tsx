@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { useChooseModel, useModel, type ModelSettings as Settings } from '../api/queries'
+import { Select } from './Select'
 
 /** Which AI model the agents use. It can be changed at any time. */
 export function ModelSettings() {
@@ -48,20 +49,12 @@ function ModelForm({ settings }: { settings: Settings }) {
         <strong>{settings.model}</strong> from {find(settings.provider)?.name ?? settings.provider}
       </p>
 
-      <label className="block space-y-1">
-        <span className="font-semibold">Provider</span>
-        <select
-          className="field block w-full max-w-sm"
-          value={provider.key}
-          onChange={(event) => changeProvider(event.target.value)}
-        >
-          {providers.map((item) => (
-            <option key={item.key} value={item.key}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Select
+        label="Provider"
+        value={provider.key}
+        options={Object.fromEntries(providers.map((item) => [item.key, item.name]))}
+        onChange={changeProvider}
+      />
 
       <div className="space-y-2">
         <label className="block space-y-1">

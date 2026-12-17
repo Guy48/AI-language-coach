@@ -29,8 +29,11 @@ class LearnerOut(BaseModel):
     languages: list[LearnerLanguageOut]
 
 
-class LearnerIn(BaseModel):
+class NameIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
+
+
+class LearnerIn(NameIn):
     languages: list[str] = Field(min_length=1)
     level: Level
 
@@ -74,6 +77,12 @@ def create_learner(body: LearnerIn, context: Context) -> Learner:
         get_pack(context.packs, code)  # rejects languages that the app doesn't offer
     with context.sessions.begin() as session:
         return learners.create_learner(session, body.name, body.languages, body.level)
+
+
+@router.put("/learners/{learner_id}", response_model=LearnerOut)
+def rename_learner(learner_id: int, body: NameIn, context: Context) -> Learner:
+    with context.sessions.begin() as session:
+        return learners.rename(session, learner_id, body.name)
 
 
 @router.put("/learners/{learner_id}/languages/{language}", response_model=LearnerOut)

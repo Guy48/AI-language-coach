@@ -1,6 +1,6 @@
 """Choosing, making and answering exercises."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -49,6 +49,8 @@ class ExerciseOut(BaseModel):
 class MakeIn(BaseModel):
     language: str
     type: str
+    # How many words a word review has.
+    words: Literal[5, 10, 15] = 5
 
 
 class AnswersIn(BaseModel):
@@ -84,7 +86,7 @@ async def make(learner_id: int, body: MakeIn, context: Context) -> ExerciseOut:
         raise NotFoundError(f"There is no exercise type called {body.type}")
     with context.sessions() as session:
         learners.get_level(session, learner_id, body.language)
-    row = await make_exercise(context, learner_id, body.language, body.type)
+    row = await make_exercise(context, learner_id, body.language, body.type, body.words)
     content = Content.model_validate(row.content)
     return ExerciseOut(
         id=row.id,

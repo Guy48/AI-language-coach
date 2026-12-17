@@ -28,13 +28,13 @@ MISTAKE = re.compile(
 )
 
 
-def word_review(session: Session, learner_id: int, language: str) -> Content:
+def word_review(session: Session, learner_id: int, language: str, words: int) -> Content:
     """Gap-fill sentences for the words that are due, then for new ones."""
     due = [word.lexeme for word in vocabulary.due_words(session, learner_id, language)]
     new = vocabulary.suggest_new_words(session, learner_id, language)
     # Some words have no sentence to practise with. This goes on until there are enough tasks.
     found = (_gap_task(session, learner_id, lexeme) for lexeme in [*due, *new])
-    tasks = list(islice(filter(None, found), TASKS))
+    tasks = list(islice(filter(None, found), words))
     if not tasks:
         raise NotReadyError("There are no words to review yet.")
     return Content(
