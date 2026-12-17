@@ -22,7 +22,7 @@ Short on time? Read the graph in [make.py](backend/src/coach/agents/make.py), th
 ## How the agents work
 
 ```mermaid
-flowchart LR
+flowchart TB
     learning[Learning agent<br/>picks a topic] --> retrieval[Retrieval agent<br/>finds material]
     retrieval --> generation[Generation agent<br/>writes the exercise]
     generation --> check{Code checks<br/>the draft}
@@ -147,7 +147,7 @@ every push.
 - The grammar notes haven't been reviewed by a fluent speaker yet. Spanish has 40, from A1 to B2.
   German and French have 15 each, for A1 and A2.
 - It has no login, so it only listens on your own computer.
-- It hasn't been run on a Mac yet.
+- The automatic checks pass on a Mac, but nobody has tried the app there with a real model yet.
 - Gemini 3.5 Flash-Lite is the model it was built with. A small local one, `qwen3.5:2b`, took one
   to two minutes for an exercise on a laptop, and wrote German with mistakes. OpenAI and Claude were
   only tested with a wrong key.
